@@ -85,6 +85,8 @@ def evaluate_gates(summary: dict[str, Any], params: Any) -> tuple[bool, list[str
             f"tracked_frame_ratio {tracked_ratio:.3f} < {min_tracked:.2f}"
         )
 
+    min_reacquired = float(getattr(params, "min_reacquired_ratio", 0.5))
+
     if per_video_gate:
         for video in summary.get("videos", []):
             vi = video.get("video_index", "?")
@@ -100,5 +102,13 @@ def evaluate_gates(summary: dict[str, Any], params: Any) -> tuple[bool, list[str
                 reasons.append(
                     f"video {vi} mean_confidence {v_mean:.3f} < threshold {threshold:.2f}"
                 )
+            # ARCH-005 re-ID coverage gate: fraction of frames where the picked
+            # identity was matched (direct or re-acquired) must be sufficient.
+            if "reacquired_ratio" in video:
+                reacq = float(video.get("reacquired_ratio", 0.0))
+                if reacq < min_reacquired:
+                    reasons.append(
+                        f"video {vi} reacquired_ratio {reacq:.3f} < {min_reacquired:.2f}"
+                    )
 
     return (len(reasons) == 0), reasons

@@ -22,6 +22,25 @@ def _parse_hsv(value: str | None) -> tuple[int, int, int] | None:
     return (parts[0], parts[1], parts[2])
 
 
+def _parse_picks(value: str | None) -> dict[int, int]:
+    """Parse '0:2;1:5;2:1' into {video_index: identity_id}."""
+    if not value:
+        return {}
+    picks: dict[int, int] = {}
+    for chunk in value.split(";"):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        if ":" not in chunk:
+            raise typer.BadParameter("Pick must be 'video_index:identity_id'")
+        idx_str, id_str = chunk.split(":", 1)
+        try:
+            picks[int(idx_str.strip())] = int(id_str.strip())
+        except ValueError as exc:
+            raise typer.BadParameter("Pick values must be integers: 'video_index:identity_id'") from exc
+    return picks
+
+
 def _parse_seed_bboxes(value: str | None) -> dict[int, tuple[int, int, int, int]]:
     """Parse '0:x,y,w,h;1:x,y,w,h' into {video_index: (x, y, w, h)}."""
     if not value:
@@ -51,9 +70,26 @@ def run_pipeline(
     source: Path = typer.Option(DEFAULT_INPUT_DIR, help="Input directory with videos/archives"),
     sample_fps: float = typer.Option(5.0, help="Frame sampling rate"),
     camera_mode: str = typer.Option("static", help="static or handheld"),
-    shirt_preset: str = typer.Option("blue", help="Player shirt color preset (blue|navy)"),
+    shirt_preset: str = typer.Option("blue", help="Player shirt color preset (blue|navy); Re-ID appearance signal only"),
     player_confidence_threshold: float = typer.Option(0.7),
     force_continue: bool = typer.Option(False, help="Continue if player ID confidence is low"),
+    pick: str | None = typer.Option(
+        None,
+        "--pick",
+        help='Coached-player pick per clip: "0:ID;1:ID;2:ID" (video_index:identity_id). '
+        "Omit to halt and emit the candidate gallery first.",
+    ),
+    detector_score: float = typer.Option(
+        0.4, "--detector-score", help="Min person-detector confidence (S3 detection threshold)"
+    ),
+    rigidity: bool = typer.Option(
+        True, "--rigidity/--no-rigidity", help="Pose-dynamics poster rejection (camera-pan robust)"
+    ),
+    pose_rigidity_min_var: float = typer.Option(
+        0.005,
+        "--pose-rigidity-min-var",
+        help="Joint-angle variance below which a figure is judged a rigid poster",
+    ),
     player_seed_bbox_video: str | None = typer.Option(
         None,
         "--player-seed-bbox-video",
@@ -78,6 +114,10 @@ def run_pipeline(
         hsv_low=_parse_hsv(hsv_low),
         hsv_high=_parse_hsv(hsv_high),
         seed_bboxes=_parse_seed_bboxes(player_seed_bbox_video),
+        picks=_parse_picks(pick),
+        detector_score_threshold=detector_score,
+        rigidity_enabled=rigidity,
+        pose_rigidity_min_var=pose_rigidity_min_var,
     )
     fs = StageId(from_stage) if from_stage else None
     ts = StageId(to_stage) if to_stage else None

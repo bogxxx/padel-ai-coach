@@ -1,0 +1,201 @@
+import types
+
+import cv2
+import numpy as np
+
+from padel_ai_coach.cv.player.detector import PersonDetection
+from padel_ai_coach.cv.player.reid import MultiPersonTracker, reacquire
+from padel_ai_coach.cv.player.rigidity import RigidityClassifier
+
+H, W = 400, 600
+RED = (0, 0, 255)
+GREEN = (0, 255, 0)
+WHITE = (255, 255, 255)
+
+_BASE_LM = {
+    11: (0.45, 0.30), 12: (0.55, 0.30), 13: (0.42, 0.45), 14: (0.58, 0.45),
+    15: (0.40, 0.60), 16: (0.60, 0.60), 23: (0.46, 0.60), 24: (0.54, 0.60),
+    25: (0.46, 0.78), 26: (0.54, 0.78), 27: (0.46, 0.95), 28: (0.54, 0.95),
+}
+
+
+def _landmarks(dx):
+    lm = np.zeros((33, 4), dtype=np.float32)
+    for idx, (x, y) in _BASE_LM.items():
+        lm[idx, 0] = x
+        lm[idx, 1] = y
+        lm[idx, 3] = 1.0
+    lm[15, 0] += dx
+    lm[16, 0] -= dx
+    lm[25, 0] += dx * 0.5
+    lm[26, 0] -= dx * 0.5
+    return lm
+
+
+class ContentPose:
+    """Pose from a crop: white-marker row drives the pose phase; no marker -> rigid."""
+
+    def process(self, crop):
+        white = (crop[:, :, 0] > 200) & (crop[:, :, 1] > 200) & (crop[:, :, 2] > 200)
+        if white.any():
+            rows = np.where(white.any(axis=1))[0]
+            phase = float(rows.mean()) / max(crop.shape[0], 1)
+        else:
+            phase = 0.5
+        return types.SimpleNamespace(landmarks=_landmarks((phase - 0.5) * 0.6))
+
+
+class FakeBlobDetector:
+    """Detects solid colored rectangles in a synthetic frame (offline)."""
+
+    def __init__(self, score=0.9, min_area=200):
+        self.score = score
+        self.min_area = min_area
+
+    def detect(self, frame_bgr):
+        gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
+        _, mask = cv2.threshold(gray, 8, 255, cv2.THRESH_BINARY)
+        num, _labels, stats, _c = cv2.connectedComponentsWithStats(mask, 8)
+        dets = []
+        for i in range(1, num):
+            if stats[i, cv2.CC_STAT_AREA] < self.min_area:
+                continue
+            dets.append(
+                PersonDetection(
+                    bbox=(
+                        int(stats[i, cv2.CC_STAT_LEFT]),
+                        int(stats[i, cv2.CC_STAT_TOP]),
+                        int(stats[i, cv2.CC_STAT_WIDTH]),
+                        int(stats[i, cv2.CC_STAT_HEIGHT]),
+                    ),
+                    score=self.score,
+                )
+            )
+        return dets
+
+
+def _frame(boxes):
+    frame = np.zeros((H, W, 3), dtype=np.uint8)
+    for (x, y, w, h), color in boxes:
+        frame[y : y + h, x : x + w] = color
+    return frame
+
+
+def test_two_people_cluster_into_two_identities():
+    tracker = MultiPersonTracker(static_window_frames=3, static_motion_px=2.0, min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(5):
+        boxes = [
+            ((60 + f * 6, 180 + f * 6, 70, 180), RED),    # moving person A (left)
+            ((470 - f * 6, 160 + f * 6, 80, 200), GREEN),  # moving person B (right)
+        ]
+        frame = _frame(boxes)
+        tracker.update(f, detector.detect(frame), frame)
+
+    ids = tracker.identities()
+    assert len(ids) == 2
+    centers_x = sorted((t.mean_bbox[0] + t.mean_bbox[2] / 2) for t in ids)
+    assert centers_x[0] < W / 2 < centers_x[1]
+
+
+def test_motionless_poster_excluded_from_identities():
+    tracker = MultiPersonTracker(static_window_frames=4, static_motion_px=4.0, min_track_length=2)
+    detector = FakeBlobDetector()
+    poster_box = (300, 60, 70, 180)  # never moves
+    for f in range(6):
+        boxes = [
+            ((60 + f * 8, 200, 70, 170), RED),  # moving real person
+            (poster_box, GREEN),                # static wall poster
+        ]
+        frame = _frame(boxes)
+        tracker.update(f, detector.detect(frame), frame)
+
+    ids = tracker.identities()
+    assert len(ids) == 1, "the motionless poster must be excluded"
+    survivor = ids[0]
+    assert survivor.motion_std >= 4.0
+    # the survivor is the moving person, not the fixed poster center
+    cx = survivor.mean_bbox[0] + survivor.mean_bbox[2] / 2
+    assert cx < 300
+
+
+def test_reacquire_matches_correct_person_after_gap():
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    # Build a red-person identity over a few frames.
+    for f in range(3):
+        boxes = [((60 + f * 5, 200, 70, 180), RED)]
+        frame = _frame(boxes)
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+    prev_bbox = picked.last_bbox
+
+    # After a gap the red person reappears alongside a green decoy.
+    gap_boxes = [
+        ((480, 150, 80, 190), GREEN),  # decoy, different color
+        ((90, 205, 70, 180), RED),     # the real (red) person, moved
+    ]
+    gap_frame = _frame(gap_boxes)
+    dets = detector.detect(gap_frame)
+    idx = reacquire(picked, dets, gap_frame, prev_bbox, reid_similarity_min=0.4)
+    assert idx is not None
+    # Returned detection must be the RED person (left), not the green decoy.
+    cx = dets[idx].bbox[0] + dets[idx].bbox[2] / 2
+    assert cx < W / 2
+
+
+def test_reacquire_returns_none_when_no_match():
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(3):
+        frame = _frame([((60, 200, 70, 180), RED)])
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+
+    # Only a green decoy present -> no appearance match passes the threshold.
+    green_frame = _frame([((480, 150, 80, 190), GREEN)])
+    dets = detector.detect(green_frame)
+    idx = reacquire(picked, dets, green_frame, picked.last_bbox, reid_similarity_min=0.5)
+    assert idx is None
+
+
+def test_rigid_poster_excluded_from_identities_under_camera_pan(tmp_path):
+    """A panning poster (moves in image space, but rigid pose) is excluded."""
+    detector = FakeBlobDetector()
+    tracker = MultiPersonTracker(min_track_length=2, static_window_frames=30)
+    frame_paths: dict[int, str] = {}
+    tracker.reset(video_index=0)
+
+    for f in range(6):
+        frame = np.zeros((H, W, 3), dtype=np.uint8)
+        # Poster: GREEN, no marker, PANS across the frame (camera motion).
+        poster = (70 + f * 6, 120, 70, 180)
+        px, py, pw, ph = poster
+        frame[py : py + ph, px : px + pw] = GREEN
+        # Player: RED, also pans, with a white marker that moves -> pose changes.
+        player = (420 + f * 6, 140, 80, 190)
+        rx, ry, rw, rh = player
+        frame[ry : ry + rh, rx : rx + rw] = RED
+        marker_y = ry + 20 + f * 22
+        frame[marker_y : marker_y + 8, rx + 10 : rx + rw - 10] = WHITE
+
+        path = tmp_path / f"frame_{f:06d}.jpg"
+        cv2.imwrite(str(path), frame)
+        frame_paths[f] = str(path)
+        tracker.update(f, detector.detect(frame), frame)
+
+    all_tracks = tracker.all_tracks()
+    assert len(all_tracks) == 2
+    poster_track = min(all_tracks, key=lambda t: t.mean_bbox[0])
+    player_track = max(all_tracks, key=lambda t: t.mean_bbox[0])
+
+    classifier = RigidityClassifier(ContentPose(), min_var=0.005)
+    assert classifier.is_rigid(poster_track, frame_paths) is True
+    assert classifier.is_rigid(player_track, frame_paths) is False
+
+    # Without rigidity both survive; with rigidity the poster is dropped.
+    assert len(tracker.identities()) == 2
+    rigid_ids = {poster_track.identity_id}
+    surviving = [t.identity_id for t in tracker.identities(rigid_ids=rigid_ids)]
+    assert player_track.identity_id in surviving
+    assert poster_track.identity_id not in surviving

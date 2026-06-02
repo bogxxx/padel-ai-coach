@@ -42,6 +42,32 @@ class StageParams:
     hsv_high: tuple[int, int, int] | None = None
     # Per-video seed boxes (pixel x,y,w,h) keyed by video_index.
     seed_bboxes: dict[int, tuple[int, int, int, int]] = field(default_factory=dict)
+    # S3 detect -> track -> pick -> re-ID tuning (ARCH-005).
+    detector_score_threshold: float = 0.4
+    max_identities_per_video: int = 8
+    static_motion_px: float = 6.0
+    static_window_frames: int = 30
+    reid_similarity_min: float = 0.4
+    reid_max_center_dist_ratio: float = 0.25
+    min_reacquired_ratio: float = 0.5
+    # Camera-pan-robust poster rejection via pose-dynamics rigidity (ARCH-005).
+    rigidity_enabled: bool = True
+    # Temporal variance of invariant joint angles (rad^2) below which a track is
+    # judged rigid (a printed figure). A still poster ~0; a moving player >> this.
+    pose_rigidity_min_var: float = 0.005
+    pose_rigidity_max_samples: int = 8
+    pose_rigidity_min_valid: int = 3
+    # Complementary "no detectable pose" poster rule: once at least
+    # ``min_pose_evidence_samples`` crops are sampled, a track with fewer than
+    # ``min_pose_evidence`` usable poses is an unreadable printed figure (pose
+    # estimator finds nothing) — rejected as both non-player and non-analysable.
+    pose_min_evidence: int = 1
+    pose_min_evidence_samples: int = 6
+    # IoU above which a candidate detection is treated as the known rigid poster
+    # during re-ID propagation and rejected.
+    poster_iou_reject: float = 0.5
+    # Coached-player picks: {video_index: identity_id}. Empty => halt for a pick.
+    picks: dict[int, int] = field(default_factory=dict)
 
 
 @dataclass

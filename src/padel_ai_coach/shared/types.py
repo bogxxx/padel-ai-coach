@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-PIPELINE_VERSION = "0.2.0"
+PIPELINE_VERSION = "0.3.0"
 
 
 class StageId(str, Enum):
