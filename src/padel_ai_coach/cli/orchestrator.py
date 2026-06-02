@@ -12,6 +12,7 @@ from padel_ai_coach.cv.player.stage import run_s3_identify_player
 from padel_ai_coach.ingest.normalize import run_s1_ingest
 from padel_ai_coach.report.builder import run_s5_generate_report
 from padel_ai_coach.report.validator import CoachingReportValidator
+from padel_ai_coach.shared.errors import PlayerIdentificationError
 from padel_ai_coach.shared.manifest import RunManifest, StageParams, mark_stage_complete, sha256_file, utc_now_iso
 from padel_ai_coach.shared.paths import DEFAULT_INPUT_DIR, DEFAULT_OUTPUT_DIR, DEFAULT_RUNS_DIR, ensure_dir
 from padel_ai_coach.shared.types import PIPELINE_VERSION, StageId
@@ -62,7 +63,11 @@ class PipelineRunner:
         if StageId.S2_FRAMES in selected:
             run_s2_extract_frames(run_dir, params, manifest)
         if StageId.S3_PLAYER in selected:
-            run_s3_identify_player(run_dir, params, manifest)
+            try:
+                run_s3_identify_player(run_dir, params, manifest)
+            except PlayerIdentificationError as exc:
+                print(f"\n[S3 player identification halted]\n{exc}\n")
+                raise
         if StageId.S4_ANALYZE in selected:
             run_s4_analyze_technique(run_dir, params, manifest)
         if StageId.S5_REPORT in selected:

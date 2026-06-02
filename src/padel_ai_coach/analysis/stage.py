@@ -30,10 +30,18 @@ def run_s4_analyze_technique(run_dir: Path, params: StageParams, manifest) -> di
     track = json.loads((run_dir / StageId.S3_PLAYER.value / "player_track.json").read_text(encoding="utf-8"))
     stage_dir.mkdir(parents=True, exist_ok=True)
 
+    # ARCH-003: run pose/metrics on a player ROI only when the lock is confident.
+    confidence_threshold = params.player_confidence_threshold
+    track_items = track["tracks"]
+    skipped_low_confidence = 0
+
     estimator = MediaPipePoseEstimator()
     pose_frames: list[tuple[float, object]] = []
     try:
-        for item in track["tracks"]:
+        for item in track_items:
+            if item.get("player_id_confidence", 0.0) < confidence_threshold:
+                skipped_low_confidence += 1
+                continue
             roi = cv2.imread(item["roi_path"])
             if roi is None or roi.size == 0:
                 continue
@@ -56,9 +64,19 @@ def run_s4_analyze_technique(run_dir: Path, params: StageParams, manifest) -> di
         domain_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         domain_payload[key] = payload
 
+    visibility_notes: list[str] = []
+    eligible = len(track_items)
+    if eligible and skipped_low_confidence / eligible > 0.5:
+        visibility_notes.append(
+            f"{skipped_low_confidence}/{eligible} tracked frames skipped: "
+            f"player_id_confidence < {confidence_threshold:.2f} (soft player lock)."
+        )
+
     summary = {
         "pose_frames_analyzed": len(pose_frames),
+        "frames_skipped_low_confidence": skipped_low_confidence,
         "camera_mode": params.camera_mode,
+        "visibility_notes": visibility_notes,
         "domains": domain_payload,
     }
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")

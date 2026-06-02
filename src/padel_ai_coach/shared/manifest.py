@@ -30,6 +30,18 @@ class StageParams:
     shirt_preset: str = "blue"
     player_confidence_threshold: float = 0.7
     force_continue: bool = False
+    # S3 player-identification tuning (ARCH-003).
+    court_roi_top_exclude: float = 0.35
+    max_bbox_area_ratio: float = 0.15
+    min_person_height_ratio: float = 0.08
+    ambiguous_frame_ratio_max: float = 0.30
+    min_tracked_frame_ratio: float = 0.70
+    p10_confidence_min: float = 0.5
+    per_video_gate: bool = True
+    hsv_low: tuple[int, int, int] | None = None
+    hsv_high: tuple[int, int, int] | None = None
+    # Per-video seed boxes (pixel x,y,w,h) keyed by video_index.
+    seed_bboxes: dict[int, tuple[int, int, int, int]] = field(default_factory=dict)
 
 
 @dataclass
