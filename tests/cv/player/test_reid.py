@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 
 from padel_ai_coach.cv.player.detector import PersonDetection
-from padel_ai_coach.cv.player.reid import MultiPersonTracker, reacquire
+from padel_ai_coach.cv.player.reid import MultiPersonTracker, Track, merge_tracks, reacquire
 from padel_ai_coach.cv.player.rigidity import RigidityClassifier
 
 H, W = 400, 600
@@ -17,6 +17,36 @@ _BASE_LM = {
     15: (0.40, 0.60), 16: (0.60, 0.60), 23: (0.46, 0.60), 24: (0.54, 0.60),
     25: (0.46, 0.78), 26: (0.54, 0.78), 27: (0.46, 0.95), 28: (0.54, 0.95),
 }
+
+
+def test_merge_tracks_unions_detections_time_ordered():
+    sig = np.ones(48, dtype=np.float32)
+    a = Track(identity_id=2, video_index=1)
+    for fi in (10, 12, 14):
+        a.add(fi, (5, 5, 20, 40), sig, 0.9)
+    b = Track(identity_id=0, video_index=1)
+    for fi in (1, 3, 5):
+        b.add(fi, (7, 7, 20, 40), sig, 0.8)
+    merged = merge_tracks([a, b])
+    # Lowest id is kept; detections unioned and time-ordered.
+    assert merged.identity_id == 0
+    assert [fi for fi, _b, _s in merged.detections] == [1, 3, 5, 10, 12, 14]
+
+
+def test_merge_tracks_dedupes_same_frame():
+    sig = np.ones(48, dtype=np.float32)
+    a = Track(identity_id=0, video_index=0)
+    a.add(5, (0, 0, 10, 20), sig, 0.9)
+    b = Track(identity_id=1, video_index=0)
+    b.add(5, (1, 1, 10, 20), sig, 0.7)  # same frame -> one kept
+    merged = merge_tracks([a, b])
+    assert merged.length == 1
+
+
+def test_merge_tracks_single_passthrough():
+    t = Track(identity_id=3, video_index=0)
+    t.add(1, (0, 0, 10, 20), np.ones(48, dtype=np.float32), 0.9)
+    assert merge_tracks([t]) is t
 
 
 def _landmarks(dx):

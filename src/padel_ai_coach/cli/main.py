@@ -22,22 +22,30 @@ def _parse_hsv(value: str | None) -> tuple[int, int, int] | None:
     return (parts[0], parts[1], parts[2])
 
 
-def _parse_picks(value: str | None) -> dict[int, int]:
-    """Parse '0:2;1:5;2:1' into {video_index: identity_id}."""
+def _parse_picks(value: str | None) -> dict[int, int | list[int]]:
+    """Parse picks into {video_index: identity_id | [identity_ids]}.
+
+    Single id per clip: ``'0:2;1:5;2:1'``. When re-ID fragments one player into
+    several tracks in a clip, merge them with ``+``: ``'2:0+1+2'`` selects all
+    three as the same coached player.
+    """
     if not value:
         return {}
-    picks: dict[int, int] = {}
+    picks: dict[int, int | list[int]] = {}
     for chunk in value.split(";"):
         chunk = chunk.strip()
         if not chunk:
             continue
         if ":" not in chunk:
-            raise typer.BadParameter("Pick must be 'video_index:identity_id'")
+            raise typer.BadParameter("Pick must be 'video_index:identity_id' (ids joinable with '+')")
         idx_str, id_str = chunk.split(":", 1)
         try:
-            picks[int(idx_str.strip())] = int(id_str.strip())
+            ids = [int(p.strip()) for p in id_str.split("+") if p.strip() != ""]
+            if not ids:
+                raise ValueError("no identity id")
+            picks[int(idx_str.strip())] = ids[0] if len(ids) == 1 else ids
         except ValueError as exc:
-            raise typer.BadParameter("Pick values must be integers: 'video_index:identity_id'") from exc
+            raise typer.BadParameter("Pick values must be integers: 'video_index:identity_id' (e.g. '2:0+1+2')") from exc
     return picks
 
 

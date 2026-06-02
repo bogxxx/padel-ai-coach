@@ -66,8 +66,9 @@ class StageParams:
     # IoU above which a candidate detection is treated as the known rigid poster
     # during re-ID propagation and rejected.
     poster_iou_reject: float = 0.5
-    # Coached-player picks: {video_index: identity_id}. Empty => halt for a pick.
-    picks: dict[int, int] = field(default_factory=dict)
+    # Coached-player picks: {video_index: identity_id | [identity_ids]}. A list
+    # merges several fragmented re-ID tracks into one player. Empty => halt.
+    picks: dict[int, int | list[int]] = field(default_factory=dict)
 
 
 @dataclass

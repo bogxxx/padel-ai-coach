@@ -13,7 +13,7 @@ from padel_ai_coach.cv.player.detector import MediaPipePersonDetector, PersonDet
 from padel_ai_coach.cv.player.filters import BboxGeometryFilter, CourtRoiMask
 from padel_ai_coach.cv.player.gallery import build_candidate_gallery
 from padel_ai_coach.cv.player.preview import build_preview_set
-from padel_ai_coach.cv.player.reid import MultiPersonTracker, Track, reacquire
+from padel_ai_coach.cv.player.reid import MultiPersonTracker, Track, merge_tracks, reacquire
 from padel_ai_coach.cv.player.rigidity import PoseEstimatorLike, RigidityClassifier
 from padel_ai_coach.cv.player.validation import PoseValidator
 from padel_ai_coach.shared.errors import PlayerIdentificationError, PlayerPickRequired
@@ -435,18 +435,19 @@ def run_s3_identify_player(
                 )
             continue
 
-        picked = next(
-            (t for t in identities_by_video.get(video_index, []) if t.identity_id == int(picked_id)),
-            None,
-        )
-        if picked is None:
-            available = [t.identity_id for t in identities_by_video.get(video_index, [])]
+        wanted_ids = [int(i) for i in (picked_id if isinstance(picked_id, list) else [picked_id])]
+        available_tracks = identities_by_video.get(video_index, [])
+        by_id = {t.identity_id: t for t in available_tracks}
+        missing = [i for i in wanted_ids if i not in by_id]
+        if missing:
+            available = [t.identity_id for t in available_tracks]
             _cleanup_estimator()
             raise PlayerIdentificationError(
-                f"--pick references identity {picked_id} for video {video_index}, "
+                f"--pick references identity {missing} for video {video_index}, "
                 f"but available identities are {available}.\n"
                 f"Inspect the gallery: {gallery_path}"
             )
+        picked = merge_tracks([by_id[i] for i in wanted_ids])
 
         v_tracks, v_frames = _propagate_pick(
             video_index,
@@ -510,7 +511,10 @@ def run_s3_identify_player(
         "awaiting_pick": False,
         "gallery_path": str(gallery_path),
         "identities": id_summary,
-        "picks": {str(k): int(v) for k, v in params.picks.items()},
+        "picks": {
+            str(k): ([int(i) for i in v] if isinstance(v, list) else int(v))
+            for k, v in params.picks.items()
+        },
         "videos": video_summaries,
         "tracks": tracks,
     }

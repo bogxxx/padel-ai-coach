@@ -112,6 +112,36 @@ class Track:
         return self.motion_std < static_motion_px
 
 
+def merge_tracks(tracks: list["Track"]) -> "Track":
+    """Merge several fragmented tracks of the same person into one.
+
+    Used when the user confirms that multiple re-ID identities in a clip are all
+    the coached player. Detections are unioned and time-ordered; one detection
+    is kept per frame (fragments are normally temporally disjoint).
+    """
+    if not tracks:
+        raise ValueError("merge_tracks requires at least one track")
+    if len(tracks) == 1:
+        return tracks[0]
+    merged = Track(
+        identity_id=min(t.identity_id for t in tracks),
+        video_index=tracks[0].video_index,
+    )
+    rows: list[tuple[int, Bbox, np.ndarray, float]] = []
+    for t in tracks:
+        for (fi, bbox, sig), score in zip(t.detections, t.scores):
+            rows.append((fi, bbox, sig, score))
+    rows.sort(key=lambda r: r[0])
+    seen: set[int] = set()
+    for fi, bbox, sig, score in rows:
+        if fi in seen:
+            continue
+        seen.add(fi)
+        merged.add(fi, bbox, sig, score)
+    merged.recompute()
+    return merged
+
+
 class MultiPersonTracker:
     """Clusters per-frame person detections into stable per-clip identities.
 
