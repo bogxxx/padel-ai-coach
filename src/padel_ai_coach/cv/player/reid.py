@@ -260,6 +260,28 @@ class MultiPersonTracker:
         return valid[: self.max_identities]
 
 
+def _side_of_frame(cx: float, frame_w: float) -> str:
+    return "left" if cx < frame_w / 2.0 else "right"
+
+
+def _blend_centers(
+    prev: tuple[float, float] | None,
+    anchor: tuple[float, float] | None,
+    anchor_blend: float,
+) -> tuple[float, float] | None:
+    if prev is None and anchor is None:
+        return None
+    if prev is None:
+        return anchor
+    if anchor is None:
+        return prev
+    w = float(np.clip(anchor_blend, 0.0, 1.0))
+    return (
+        (1.0 - w) * prev[0] + w * anchor[0],
+        (1.0 - w) * prev[1] + w * anchor[1],
+    )
+
+
 def reacquire(
     picked: Track,
     detections: list[PersonDetection],
@@ -267,22 +289,55 @@ def reacquire(
     prev_bbox: Bbox | None,
     *,
     reid_similarity_min: float = 0.4,
-    reid_max_center_dist_ratio: float = 0.25,
+    reid_max_center_dist_ratio: float = 0.12,
+    reid_max_center_dist_ratio_per_frame: float = 0.05,
+    frames_since_prev: int = 1,
+    reid_similarity_weight: float = 0.45,
+    reid_proximity_weight: float = 0.45,
+    reid_jump_penalty_weight: float = 0.25,
+    reid_anchor_blend: float = 0.35,
+    reid_swap_similarity_min: float = 0.85,
+    reid_min_accept_score: float = 0.35,
 ) -> int | None:
     """Index of the detection best matching ``picked``, or None.
 
     Scores each detection by torso-appearance similarity to the picked identity
-    plus spatial proximity to the previous/predicted position. Detections below
-    ``reid_similarity_min`` or beyond the allowed center distance are rejected,
-    so a frame with no plausible match returns None (the caller MUST mark such
-    frames low-confidence rather than fabricate a box).
+    plus spatial proximity to a blended previous/anchor position. Large center
+    jumps are penalized; left↔right identity swaps require very high similarity.
+    Detections below ``reid_similarity_min``, beyond the allowed center distance,
+    or below ``reid_min_accept_score`` are rejected — the caller MUST mark such
+    frames low-confidence rather than fabricate a box on the wrong person.
+
+    The spatial jump gate is **gap-aware**: when a previous box exists, the
+    allowed center distance scales with ``frames_since_prev`` — the number of
+    sampled-frame steps elapsed since ``prev_bbox`` was last set. A player cannot
+    cross the court between two adjacent sampled frames, so a single step permits
+    only ``reid_max_center_dist_ratio_per_frame * diag``; longer gaps permit
+    proportionally more, capped by the absolute ``reid_max_center_dist_ratio *
+    diag`` ceiling so even a very long gap cannot license an unbounded teleport.
+    When ``prev_bbox`` is None (first acquisition / post-reset) the gate falls
+    back to the absolute ceiling, preserving prior behavior. The effective
+    distance is used for both the hard reject test and the proximity/jump-penalty
+    normalization.
     """
     if not detections or frame_bgr is None or frame_bgr.size == 0:
         return None
     frame_h, frame_w = frame_bgr.shape[:2]
     diag = float(np.hypot(frame_w, frame_h))
-    ref_bbox = prev_bbox if prev_bbox is not None else picked.last_bbox
-    ref_center = _center(ref_bbox) if ref_bbox is not None else None
+    ceiling = reid_max_center_dist_ratio * diag
+    if prev_bbox is not None:
+        gap = max(1, int(frames_since_prev))
+        gated = reid_max_center_dist_ratio_per_frame * diag * gap
+        # Tight per-step allowance, but never beyond the absolute ceiling.
+        max_dist = min(gated, ceiling) if ceiling > 0 else gated
+    else:
+        max_dist = ceiling
+
+    prev_center = _center(prev_bbox) if prev_bbox is not None else None
+    anchor_bbox = picked.mean_bbox
+    anchor_center = _center(anchor_bbox) if anchor_bbox[2] > 0 and anchor_bbox[3] > 0 else None
+    ref_center = _blend_centers(prev_center, anchor_center, reid_anchor_blend)
+    anchor_side = _side_of_frame(anchor_center[0], frame_w) if anchor_center is not None else None
 
     best_idx: int | None = None
     best_score = -1.0
@@ -291,17 +346,32 @@ def reacquire(
         sim = similarity(picked.signature, sig)
         if sim < reid_similarity_min:
             continue
-        if ref_center is not None and diag > 0:
-            cx, cy = _center(d.bbox)
+
+        cx, cy = _center(d.bbox)
+        if anchor_side is not None and _side_of_frame(cx, frame_w) != anchor_side:
+            if sim < reid_swap_similarity_min:
+                continue
+
+        if ref_center is not None and diag > 0 and max_dist > 0:
             dist = float(np.hypot(cx - ref_center[0], cy - ref_center[1]))
-            max_dist = reid_max_center_dist_ratio * diag
             if dist > max_dist:
                 continue
-            proximity = max(0.0, 1.0 - dist / max_dist) if max_dist > 0 else 0.0
+            jump_ratio = dist / max_dist
+            proximity = max(0.0, 1.0 - jump_ratio)
+            jump_penalty = jump_ratio * jump_ratio
         else:
             proximity = 0.5
-        score = 0.6 * sim + 0.4 * proximity
+            jump_penalty = 0.0
+
+        score = (
+            reid_similarity_weight * sim
+            + reid_proximity_weight * proximity
+            - reid_jump_penalty_weight * jump_penalty
+        )
         if score > best_score:
             best_score = score
             best_idx = i
+
+    if best_idx is None or best_score < reid_min_accept_score:
+        return None
     return best_idx

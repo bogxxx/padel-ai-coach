@@ -168,6 +168,8 @@ emit_player_track(coached)                            # fabricates ground truth
 
 **DO** reuse the ARCH-003 geometry filters and confidence gates; halt (unless `--force-continue`) when re-acquired coverage is insufficient.
 
+**DO** gate the re-acquisition spatial jump by *physically-plausible per-sampled-frame motion* (gap-aware): the allowed center displacement MUST scale with the number of sampled-frame steps elapsed since the last accepted box (a tight per-step fraction of the frame diagonal), and MUST stay bounded by an absolute teleport ceiling. A player cannot cross the court between two adjacent sampled frames, so a single-step jump that large MUST be rejected rather than attributed to the same identity.
+
 **DON'T** introduce `torch`/YOLO as a hard dependency, or any cloud detection API, without a superseding ADR (respect GEN-001 CPU-first stack).
 
 **DON'T** auto-select the coached player without a user pick, even if one candidate looks dominant.
@@ -175,6 +177,8 @@ emit_player_track(coached)                            # fabricates ground truth
 **DON'T** offer motionless poster figures, oversized merged blobs, or sub-minimum-height boxes as candidate identities.
 
 **DON'T** fabricate a bounding box on frames where the picked identity cannot be re-acquired — mark them low-confidence instead.
+
+**DON'T** gate re-acquisition jumps with a constant frame-fraction distance that ignores how many sampled frames elapsed — a fixed allowance lets identity hop to a partner/opponent between adjacent frames during occlusion or a missed detection.
 
 **DON'T** place coaching narrative in the player module — it emits structured tracks only (per ARCH-003).
 

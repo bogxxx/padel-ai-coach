@@ -12,6 +12,7 @@ from padel_ai_coach.cv.player.confidence import evaluate_gates
 from padel_ai_coach.cv.player.detector import MediaPipePersonDetector, PersonDetection, PersonDetector
 from padel_ai_coach.cv.player.filters import BboxGeometryFilter, CourtRoiMask
 from padel_ai_coach.cv.player.gallery import build_candidate_gallery
+from padel_ai_coach.cv.player.overlay_video import build_overlay_video
 from padel_ai_coach.cv.player.preview import build_preview_set
 from padel_ai_coach.cv.player.reid import MultiPersonTracker, Track, merge_tracks, reacquire
 from padel_ai_coach.cv.player.rigidity import PoseEstimatorLike, RigidityClassifier
@@ -203,8 +204,13 @@ def _propagate_pick(
     tracks: list[dict] = []
     frame_results: list[dict] = []
     prev_bbox: tuple[int, int, int, int] | None = None
+    # Sampled-frame step at which ``prev_bbox`` was last set. ``items`` are the
+    # sampled frames of this video in order, so the enumerated step index is a
+    # direct count of sampled-frame steps (0.2 s each at the 5 fps default),
+    # independent of how ``frame_index`` is numbered globally across videos.
+    last_accepted_step: int | None = None
 
-    for item in sorted(items, key=lambda r: r["index"]):
+    for step, item in enumerate(sorted(items, key=lambda r: r["index"])):
         fi = item["index"]
         frame = cv2.imread(item["path"])
         dets = per_frame_dets.get(fi, [])
@@ -219,6 +225,7 @@ def _propagate_pick(
             # Drop poster detections before re-acquisition so a same-colored
             # printed figure can never be re-acquired as the player.
             clean_dets = [d for d in dets if not _matches_poster(d.bbox, posters, iou_thr)]
+            frames_since_prev = (step - last_accepted_step) if last_accepted_step is not None else 1
             idx = reacquire(
                 picked,
                 clean_dets,
@@ -226,6 +233,14 @@ def _propagate_pick(
                 prev_bbox,
                 reid_similarity_min=params.reid_similarity_min,
                 reid_max_center_dist_ratio=params.reid_max_center_dist_ratio,
+                reid_max_center_dist_ratio_per_frame=params.reid_max_center_dist_ratio_per_frame,
+                frames_since_prev=frames_since_prev,
+                reid_similarity_weight=params.reid_similarity_weight,
+                reid_proximity_weight=params.reid_proximity_weight,
+                reid_jump_penalty_weight=params.reid_jump_penalty_weight,
+                reid_anchor_blend=params.reid_anchor_blend,
+                reid_swap_similarity_min=params.reid_swap_similarity_min,
+                reid_min_accept_score=params.reid_min_accept_score,
             )
             if idx is not None:
                 from padel_ai_coach.cv.player.appearance import similarity, torso_signature
@@ -233,6 +248,13 @@ def _propagate_pick(
                 bbox = clean_dets[idx].bbox
                 sim = similarity(picked.signature, torso_signature(frame, bbox))
                 confidence = min(0.69, _REACQ_BASE + 0.4 * max(sim, 0.0))
+            elif (
+                clean_dets
+                and prev_bbox is not None
+                and params.reid_hold_prev_on_miss
+            ):
+                bbox = prev_bbox
+                confidence = min(params.reid_hold_prev_confidence, _REACQ_BASE)
 
         roi_path = None
         bbox_payload = None
@@ -254,6 +276,7 @@ def _propagate_pick(
 
         if bbox is not None and frame is not None:
             prev_bbox = bbox
+            last_accepted_step = step
             roi_path = _save_roi(frame, bbox, roi_dir, fi)
             bbox_payload = {"x": int(bbox[0]), "y": int(bbox[1]), "w": int(bbox[2]), "h": int(bbox[3])}
             tracks.append(
@@ -495,6 +518,14 @@ def run_s3_identify_player(
     passed, reasons = evaluate_gates(gate_input, params)
 
     build_preview_set(frame_results, preview_dir)
+    build_overlay_video(frame_results, stage_dir, sample_fps=params.sample_fps)
+    build_overlay_video(
+        frame_results,
+        stage_dir,
+        sample_fps=params.sample_fps,
+        output_name="overlay_preview_square.mp4",
+        square_canvas=True,
+    )
 
     summary = PlayerTrackManifest(
         mean_confidence=round(mean_conf, 4),

@@ -48,7 +48,25 @@ class StageParams:
     static_motion_px: float = 6.0
     static_window_frames: int = 30
     reid_similarity_min: float = 0.4
-    reid_max_center_dist_ratio: float = 0.25
+    # Absolute ceiling on the re-ID center jump, as a fraction of the frame
+    # diagonal, regardless of elapsed time (a hard teleport guard).
+    reid_max_center_dist_ratio: float = 0.12
+    # Tight per-sampled-frame jump allowance, as a fraction of the frame diagonal
+    # per elapsed sampled-frame step. At the 5 fps default sampling each step is
+    # ~0.2 s; a player physically cannot cross the court in one step, so the
+    # single-step gate is small (0.05 * diagonal ≈ a few player-widths) and the
+    # effective allowance grows linearly with the gap, capped by the absolute
+    # ceiling above. This stops identity from hopping to a partner between
+    # adjacent frames while still re-acquiring after a genuine multi-frame gap.
+    reid_max_center_dist_ratio_per_frame: float = 0.05
+    reid_similarity_weight: float = 0.45
+    reid_proximity_weight: float = 0.45
+    reid_jump_penalty_weight: float = 0.25
+    reid_anchor_blend: float = 0.35
+    reid_swap_similarity_min: float = 0.85
+    reid_min_accept_score: float = 0.35
+    reid_hold_prev_on_miss: bool = True
+    reid_hold_prev_confidence: float = 0.18
     min_reacquired_ratio: float = 0.5
     # Camera-pan-robust poster rejection via pose-dynamics rigidity (ARCH-005).
     rigidity_enabled: bool = True

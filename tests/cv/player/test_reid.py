@@ -189,6 +189,148 @@ def test_reacquire_returns_none_when_no_match():
     assert idx is None
 
 
+def test_reacquire_rejects_cross_side_swap_without_high_similarity():
+    """A moderate-similarity detection on the opposite side must not steal identity."""
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(4):
+        boxes = [((60 + f * 4, 200, 70, 180), RED)]
+        frame = _frame(boxes)
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+    prev_bbox = picked.last_bbox
+
+    # Green decoy on the opposite (right) side — passes base sim threshold in some
+    # lighting but must fail the cross-side swap guard (< reid_swap_similarity_min).
+    swap_frame = _frame([((470, 190, 75, 185), GREEN)])
+    dets = detector.detect(swap_frame)
+    idx = reacquire(
+        picked,
+        dets,
+        swap_frame,
+        prev_bbox,
+        reid_similarity_min=0.35,
+        reid_swap_similarity_min=0.85,
+    )
+    assert idx is None
+
+
+def test_reacquire_prefers_same_side_neighbor_over_cross_side_decoy():
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(4):
+        frame = _frame([((60 + f * 4, 200, 70, 180), RED)])
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+    prev_bbox = picked.last_bbox
+
+    both_frame = _frame(
+        [
+            ((95, 205, 70, 180), RED),      # correct side, small motion
+            ((470, 190, 75, 185), GREEN),  # cross-side decoy
+        ]
+    )
+    dets = detector.detect(both_frame)
+    idx = reacquire(picked, dets, both_frame, prev_bbox, reid_similarity_min=0.35)
+    assert idx is not None
+    cx = dets[idx].bbox[0] + dets[idx].bbox[2] / 2
+    assert cx < W / 2
+
+
+def test_reacquire_rejects_excessive_center_jump():
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(3):
+        frame = _frame([((60, 200, 70, 180), RED)])
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+    prev_bbox = picked.last_bbox
+
+    # Same color but jumped far across the frame — beyond tightened max_dist.
+    jump_frame = _frame([((420, 200, 70, 180), RED)])
+    dets = detector.detect(jump_frame)
+    idx = reacquire(
+        picked,
+        dets,
+        jump_frame,
+        prev_bbox,
+        reid_similarity_min=0.35,
+        reid_max_center_dist_ratio=0.12,
+    )
+    assert idx is None
+
+
+def test_reacquire_gap_aware_jump_gate_scales_with_elapsed_frames():
+    """A moderate same-color move is rejected at one step but accepted after a gap.
+
+    A player cannot cross the court between two adjacent sampled frames, so a
+    jump that is too far for ``frames_since_prev == 1`` must be rejected; the same
+    jump becomes admissible once enough sampled-frame steps have elapsed.
+    """
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(3):
+        frame = _frame([((60, 200, 70, 180), RED)])
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+    prev_bbox = picked.last_bbox  # center ~ (95, 290)
+
+    # Same color, same (left) side, center moved ~45 px to the right. That is
+    # beyond the single-step allowance (0.05 * diag ≈ 36 px) but well within the
+    # absolute ceiling (0.12 * diag ≈ 87 px).
+    moved_frame = _frame([((105, 200, 70, 180), RED)])  # center x = 140
+    dets = detector.detect(moved_frame)
+
+    rejected = reacquire(
+        picked,
+        dets,
+        moved_frame,
+        prev_bbox,
+        reid_similarity_min=0.35,
+        frames_since_prev=1,
+    )
+    assert rejected is None, "a ~45px move is too far for a single sampled-frame step"
+
+    accepted = reacquire(
+        picked,
+        dets,
+        moved_frame,
+        prev_bbox,
+        reid_similarity_min=0.35,
+        frames_since_prev=2,
+    )
+    assert accepted is not None, "the same move is admissible once a larger gap has elapsed"
+    cx = dets[accepted].bbox[0] + dets[accepted].bbox[2] / 2
+    assert cx < W / 2
+
+
+def test_reacquire_absolute_ceiling_rejects_teleport_even_with_large_gap():
+    """The absolute ceiling caps the gap scaling: no unbounded teleport."""
+    tracker = MultiPersonTracker(min_track_length=2)
+    detector = FakeBlobDetector()
+    for f in range(3):
+        frame = _frame([((60, 200, 70, 180), RED)])
+        tracker.update(f, detector.detect(frame), frame)
+    picked = tracker.identities()[0]
+    prev_bbox = picked.last_bbox  # center ~ (95, 290)
+
+    # Same color, still on the left side, but center jumped ~155 px — beyond the
+    # absolute ceiling (0.12 * diag ≈ 87 px). Even an enormous gap must not allow
+    # this teleport, because the per-frame scaling is capped by the ceiling.
+    teleport_frame = _frame([((215, 200, 70, 180), RED)])  # center x = 250 (< 300, left)
+    dets = detector.detect(teleport_frame)
+
+    idx = reacquire(
+        picked,
+        dets,
+        teleport_frame,
+        prev_bbox,
+        reid_similarity_min=0.35,
+        frames_since_prev=100,
+    )
+    assert idx is None
+
+
 def test_rigid_poster_excluded_from_identities_under_camera_pan(tmp_path):
     """A panning poster (moves in image space, but rigid pose) is excluded."""
     detector = FakeBlobDetector()
