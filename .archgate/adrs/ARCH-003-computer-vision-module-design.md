@@ -344,6 +344,10 @@ def analyze_video(path):
 
 **DO** use OpenCV (`cv2`) for decode, resize, color conversion, and morphology on appearance masks per GEN-001.
 
+**DO** take explicit control of frame orientation in `cv/io`: disable OpenCV's implicit auto-orientation (`cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 0)`) and decide the rotation deterministically from the RAW pixel dimensions plus container metadata, so the detector always receives upright frames. Padel court footage is always wide, so `cv/io` MUST normalize extracted frames to **upright landscape** (output `width >= height`).
+
+**DO** treat container rotation metadata (`rotate` tag / `CAP_PROP_ORIENTATION_META`) as an advisory direction hint qualified by the raw aspect: on a landscape raw frame a `180` tag is a legitimate upside-down correction and MUST be applied (still landscape), while a `90`/`270` tag is a spurious portrait tag on an already-upright clip and MUST be ignored; only genuinely portrait raw frames are rotated into landscape using the metadata direction (default 90). Document the heuristic in the function docstring, and keep ingest's `rotation_degrees`/`rotation_corrected` manifest fields honest (only `rotation_corrected=True` when pixels were actually baked upright).
+
 **DO** unit-test metric functions with synthetic landmark arrays (fixed visibility values) without loading video.
 
 **DO** document required joint indices per metric in the module docstring and keep constants in `cv/metrics/joints.py`.
@@ -361,6 +365,10 @@ def analyze_video(path):
 **DON'T** block the pipeline on GPU availability; CPU MediaPipe MUST remain a supported path.
 
 **DON'T** store raw video frames in `VisionResult`; pass frame references only within the analyzer process.
+
+**DON'T** rely on OpenCV's implicit auto-orientation or blindly honor a container `rotate` tag — doing so rotates upright landscape clips into sideways portrait frames the person detector cannot read.
+
+**DON'T** detect rotation metadata via a single ffprobe selector (e.g. `stream_side_data=rotation`) that some ffprobe builds reject; query selectors independently and fall back to OpenCV `CAP_PROP_ORIENTATION_META` so orientation detection survives a limited toolchain.
 
 **DON'T** classify strokes from single frames without temporal context of at least ±5 frames at 30 fps (configurable window).
 
