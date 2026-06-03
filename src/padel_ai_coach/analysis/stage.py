@@ -4,10 +4,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-import cv2
-
+from padel_ai_coach.analysis.pose_collect import collect_pose_frames
 from padel_ai_coach.cv.metrics.analysis import analyze_pose_series
-from padel_ai_coach.cv.pose.estimator import MediaPipePoseEstimator
 from padel_ai_coach.shared.manifest import StageParams, mark_stage_complete, should_skip_stage
 from padel_ai_coach.shared.types import StageId
 
@@ -33,24 +31,7 @@ def run_s4_analyze_technique(run_dir: Path, params: StageParams, manifest) -> di
     # ARCH-003: run pose/metrics on a player ROI only when the lock is confident.
     confidence_threshold = params.player_confidence_threshold
     track_items = track["tracks"]
-    skipped_low_confidence = 0
-
-    estimator = MediaPipePoseEstimator()
-    pose_frames: list[tuple[float, object]] = []
-    try:
-        for item in track_items:
-            if item.get("player_id_confidence", 0.0) < confidence_threshold:
-                skipped_low_confidence += 1
-                continue
-            roi = cv2.imread(item["roi_path"])
-            if roi is None or roi.size == 0:
-                continue
-            pose = estimator.process(roi)
-            if pose is None:
-                continue
-            pose_frames.append((item["timestamp_ms"], pose.landmarks))
-    finally:
-        estimator.close()
+    pose_frames, skipped_low_confidence = collect_pose_frames(track_items, confidence_threshold)
 
     domains = analyze_pose_series(pose_frames)
     domain_payload = {}

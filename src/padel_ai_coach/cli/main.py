@@ -7,7 +7,7 @@ import typer
 from padel_ai_coach.cli.orchestrator import PipelineRunner
 from padel_ai_coach.report.validator import CoachingReportValidator
 from padel_ai_coach.shared.manifest import StageParams
-from padel_ai_coach.shared.paths import DEFAULT_INPUT_DIR
+from padel_ai_coach.shared.paths import DEFAULT_INPUT_DIR, DEFAULT_RUNS_DIR, REPO_ROOT
 from padel_ai_coach.shared.types import StageId
 
 app = typer.Typer(add_completion=False, help="Padel AI Coach — video analysis pipeline")
@@ -138,6 +138,75 @@ def run_pipeline(
 def validate_report(path: Path) -> None:
     CoachingReportValidator().validate_file(path)
     typer.echo(f"Valid: {path}")
+
+
+@app.command("coach-dashboard")
+def generate_coach_dashboard(
+    run: Path = typer.Option(..., "--run", help="Existing run directory"),
+    force: bool = typer.Option(False, "--force", help="Regenerate even if S7 already completed"),
+    refresh_frames: bool = typer.Option(False, "--refresh-frames", help="Re-export s7 review stills"),
+    no_publish: bool = typer.Option(False, "--no-publish", help="Skip copying to output/ and repo root"),
+) -> None:
+    """Build S7 HTML dashboards from per-video coach reports in s7-coach-review/."""
+    run_dir = run.resolve() if run.is_absolute() else (REPO_ROOT / run).resolve()
+    if not (run_dir / "run_manifest.json").exists():
+        run_dir = (DEFAULT_RUNS_DIR / run.name).resolve()
+    if force or refresh_frames:
+        complete = run_dir / StageId.S7_COACH_DASHBOARD.value / ".complete"
+        if complete.exists():
+            complete.unlink()
+    from padel_ai_coach.report.stage_s7 import run_s7_coach_dashboard
+    from padel_ai_coach.shared.manifest import RunManifest, StageParams
+
+    manifest = RunManifest.load(run_dir)
+    params = StageParams(**manifest.params)
+    result = run_s7_coach_dashboard(
+        run_dir,
+        manifest.run_id,
+        params=params,
+        manifest=manifest,
+        publish=not no_publish,
+        refresh_frames=refresh_frames,
+    )
+    typer.echo(f"S7 dashboards: {result}")
+
+
+@app.command("export-review-frames")
+def export_review_frames_cmd(
+    run: Path = typer.Option(..., "--run", help="Existing run directory"),
+) -> None:
+    """Export stills for coach review into runs/<id>/s7-coach-review/."""
+    from padel_ai_coach.report.review_frames import export_review_frames
+
+    run_dir = run.resolve() if run.is_absolute() else (REPO_ROOT / run).resolve()
+    if not (run_dir / "run_manifest.json").exists():
+        run_dir = (DEFAULT_RUNS_DIR / run.name).resolve()
+    out = export_review_frames(run_dir)
+    typer.echo(f"Review frames: {out}")
+
+
+@app.command("dashboard")
+def generate_dashboard(
+    run: Path = typer.Option(..., "--run", help="Existing run directory (e.g. runs/20260603-200222-39057d)"),
+    force: bool = typer.Option(False, "--force", help="Regenerate even if S6 already completed"),
+    no_publish: bool = typer.Option(False, "--no-publish", help="Skip copying to output/ and repo root"),
+) -> None:
+    """Regenerate S6 HTML dashboards from an existing run (S3–S5 artifacts required)."""
+    run_dir = run.resolve() if run.is_absolute() else (REPO_ROOT / run).resolve()
+    if not (run_dir / "run_manifest.json").exists():
+        run_dir = (DEFAULT_RUNS_DIR / run.name).resolve()
+    if force:
+        complete = run_dir / StageId.S6_DASHBOARD.value / ".complete"
+        if complete.exists():
+            complete.unlink()
+    runner = PipelineRunner()
+    result = runner.run_existing(
+        run_dir,
+        from_stage=StageId.S6_DASHBOARD,
+        to_stage=StageId.S6_DASHBOARD,
+        publish=not no_publish,
+    )
+    typer.echo(f"Dashboards: {result}")
 
 
 if __name__ == "__main__":

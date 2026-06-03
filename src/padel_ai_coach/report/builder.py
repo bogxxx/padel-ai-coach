@@ -46,7 +46,57 @@ def _block_from_domain(data: dict) -> AnalysisBlock:
     return AnalysisBlock(summary=summary, observations=observations[:5], confidence=conf)
 
 
-def build_report(run_id: str, analysis: dict, player_level: str = "intermediate") -> CoachingReport:
+def _metric(domains: dict, domain: str, name: str) -> object | None:
+    for obs in domains.get(domain, {}).get("observations", []):
+        if obs.get("name") == name:
+            return obs.get("value")
+    return None
+
+
+def _verdict_from_metrics(scope_label: str | None, domains: dict, gate: dict | None) -> str:
+    knee = _metric(domains, "ready_position", "avg_knee_flexion_deg")
+    upright = _metric(domains, "ready_position", "upright_stance")
+    splits = _metric(domains, "footwork", "split_step_events")
+    prep = _metric(domains, "stroke_technique", "early_racket_prep_ratio")
+    elbow = _metric(domains, "biomechanics_injury_prevention", "max_elbow_extension_deg")
+
+    parts: list[str] = []
+    if scope_label:
+        parts.append(scope_label)
+    else:
+        parts.append("Сводка по всем клипам")
+
+    if knee is not None:
+        parts.append(f"колени ~{float(knee):.0f}°")
+    if isinstance(upright, str) and "%" in upright:
+        parts.append(f"низкая стойка в {upright.split()[0]} кадров")
+    if splits is not None:
+        n = int(splits)
+        parts.append("split step зафиксирован" if n > 0 else "split step слабый")
+    if prep is not None:
+        p = float(prep)
+        parts.append(
+            "ранняя подготовка редкая" if p < 0.1 else f"ранняя подготовка ~{p:.0%} кадров"
+        )
+    if elbow is not None and float(elbow) > 165:
+        parts.append(f"пик локтя {float(elbow):.0f}°")
+
+    if gate:
+        ratio = gate.get("reacquired_ratio")
+        if ratio is not None and float(ratio) < 0.55:
+            parts.append(f"трекинг клипа {float(ratio):.0%} — метрики ориентировочные")
+
+    return "; ".join(parts) + "."
+
+
+def build_report(
+    run_id: str,
+    analysis: dict,
+    player_level: str = "intermediate",
+    *,
+    scope_label: str | None = None,
+    video_gate: dict | None = None,
+) -> CoachingReport:
     domains = analysis["domains"]
     blocks = AnalysisBlocks(
         ready_position=_block_from_domain(domains["ready_position"]),
@@ -117,6 +167,24 @@ def build_report(run_id: str, analysis: dict, player_level: str = "intermediate"
             rank += 1
             break
 
+    stroke = domains["stroke_technique"]
+    for obs in stroke.get("observations", []):
+        if obs.get("name") == "early_racket_prep_ratio" and float(obs.get("value", 1)) < 0.1:
+            tc = _ms_to_timecode(float(obs["timestamp_ms"]))
+            key_errors.append(
+                KeyError(
+                    priority_rank=rank,
+                    observation=KeyErrorObservation(
+                        description=f"Поздняя подготовка ракетки ({tc}).",
+                        time_range=TimeRange(start=tc, end=tc),
+                    ),
+                    game_impact="Удар начинается поздно — теряются время и контроль на волеях и защите.",
+                    fix_drill="Prep-call: партнёр кричит «prep» — замах до отскока; 4×2 мин у сетки.",
+                )
+            )
+            rank += 1
+            break
+
     if not key_errors:
         ts = "00:00:00"
         key_errors.append(
@@ -136,6 +204,44 @@ def build_report(run_id: str, analysis: dict, player_level: str = "intermediate"
     elif len(key_errors) <= 1:
         stability = "consistent"
 
+    zones: list[PriorityZone] = []
+    prep_val = _metric(domains, "stroke_technique", "early_racket_prep_ratio")
+    if prep_val is not None and float(prep_val) < 0.1:
+        zones.append(
+            PriorityZone(
+                zone="Stroke prep",
+                focus="Ранний замах до отскока",
+                weekly_goal="3 сессии",
+            )
+        )
+    if any(e.observation.description.startswith("Игра на прямых") for e in key_errors):
+        zones.append(
+            PriorityZone(zone="Ready position", focus="Колени согнуты, ракетка в центре", weekly_goal="3 сессии")
+        )
+    if any("Split step" in e.observation.description for e in key_errors):
+        zones.append(
+            PriorityZone(zone="Footwork", focus="Split step + мелкие шаги", weekly_goal="3 сессии")
+        )
+    if any("локтя" in e.observation.description for e in key_errors):
+        zones.append(
+            PriorityZone(zone="Biomechanics", focus="Короткий замах, локоть", weekly_goal="2 сессии")
+        )
+    if len(zones) < 3:
+        zones.extend(
+            [
+                PriorityZone(zone="Ready position", focus="Колени согнуты, ракетка в центре", weekly_goal="3 сессии"),
+                PriorityZone(zone="Footwork", focus="Split step + мелкие шаги", weekly_goal="3 сессии"),
+                PriorityZone(zone="Biomechanics", focus="Короткий замах, локоть", weekly_goal="2 сессии"),
+            ]
+        )
+    seen: set[str] = set()
+    unique_zones: list[PriorityZone] = []
+    for z in zones:
+        if z.zone in seen:
+            continue
+        seen.add(z.zone)
+        unique_zones.append(z)
+
     report = CoachingReport(
         metadata=Metadata(
             generated_at=utc_now_iso(),
@@ -148,18 +254,12 @@ def build_report(run_id: str, analysis: dict, player_level: str = "intermediate"
             ),
         ),
         diagnosis=Diagnosis(
-            verdict="Intermediate с нестабильной готовностью и работой ног; техника ударов требует уточнения по другим ракурсам.",
+            verdict=_verdict_from_metrics(scope_label, domains, video_gate),
             technique_level="intermediate",
             stability=stability,
         ),
         key_errors=key_errors[:5],
-        monthly_plan=MonthlyPlan(
-            priority_zones=[
-                PriorityZone(zone="Ready position", focus="Колени согнуты, ракетка в центре", weekly_goal="3 сессии"),
-                PriorityZone(zone="Footwork", focus="Split step + мелкие шаги", weekly_goal="3 сессии"),
-                PriorityZone(zone="Biomechanics", focus="Короткий замах, локоть", weekly_goal="2 сессии"),
-            ]
-        ),
+        monthly_plan=MonthlyPlan(priority_zones=unique_zones[:5]),
         training_recommendations=TrainingRecommendations(
             wall_solo_drills=[
                 Drill(name="Split-step wall", instructions="У стенки: split step на каждый отскок, 3×3 мин."),

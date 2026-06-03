@@ -59,7 +59,25 @@ Use `--force-continue` if confidence gates are soft but the overlay looks correc
 | `--pick "0:2;1:1;2:0"` | Coached-player identity per clip |
 | `--force-continue` | Continue past S3 confidence gates |
 | `--to-stage s3-identify-player` | Stop after gallery / overlay generation |
+| `--to-stage s7-coach-dashboard` | Run through coach-review HTML dashboards (default end stage) |
+| `--to-stage s6-generate-dashboard` | CV-template HTML only |
 | `--publish / --no-publish` | Copy final report to `output/` (default on) |
+
+**S7 coach dashboards** (per-video human/agent review → HTML):
+
+```powershell
+uv run padel-coach export-review-frames --run runs/<run_id>
+# edit runs/<run_id>/s7-coach-review/coach_report_video_00.md … 02.md
+uv run padel-coach coach-dashboard --run runs/<run_id> --force
+```
+
+See `docs/s7-coach-dashboard.md`. Agent prompt: `docs/agents/padel-coach-analyst.md`.
+
+Regenerate CV dashboards (S6) only:
+
+```powershell
+uv run padel-coach dashboard --run runs/<run_id>
+```
 
 ## Outputs (where to look)
 
@@ -74,6 +92,8 @@ Each run lives under `runs/<run_id>/`:
 | `s3-identify-player/overlay_preview_square.mp4` | Same overlay on a square letterboxed canvas |
 | `s3-identify-player/player_track.json` | Per-frame bboxes and confidence |
 | `s5-generate-report/coaching_report.json` | Final coaching report |
+| `s6-generate-dashboard/coaching_dashboard.html` | **HTML dashboard** — all clips combined |
+| `s6-generate-dashboard/coaching_dashboard_video_NN.html` | Per-clip HTML dashboards |
 
 Published copies (when `--publish` is on):
 
