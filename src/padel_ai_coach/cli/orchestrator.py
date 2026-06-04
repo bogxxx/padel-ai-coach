@@ -36,6 +36,7 @@ class PipelineRunner:
         from_stage: StageId | None = None,
         to_stage: StageId | None = None,
         publish: bool = False,
+        use_llm: bool = False,
     ) -> Path:
         params = params or StageParams()
         run_id = new_run_id()
@@ -78,7 +79,11 @@ class PipelineRunner:
             run_s4_analyze_technique(run_dir, params, manifest)
         result: Path = run_dir
         if StageId.S5_REPORT in selected:
-            report_path = run_s5_generate_report(run_dir, run_id)
+            if use_llm:
+                from padel_ai_coach.report.llm_builder import run_s5_generate_report_llm
+                report_path = run_s5_generate_report_llm(run_dir, run_id)
+            else:
+                report_path = run_s5_generate_report(run_dir, run_id)
             mark_stage_complete(StageId.S5_REPORT, run_dir, manifest)
             CoachingReportValidator().validate_file(report_path)
             result = report_path

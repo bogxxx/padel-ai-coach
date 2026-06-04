@@ -110,6 +110,10 @@
         "positioning_tactics": { "$ref": "#/$defs/analysis_block" },
         "biomechanics_injury_prevention": { "$ref": "#/$defs/analysis_block" }
       }
+    },
+    "shooting_guide": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/shooting_tip" }
     }
   },
   "$defs": {
@@ -188,6 +192,15 @@
       "properties": {
         "name": { "type": "string" },
         "instructions": { "type": "string" }
+      }
+    },
+    "shooting_tip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tip", "reason"],
+      "properties": {
+        "tip": { "type": "string" },
+        "reason": { "type": "string" }
       }
     }
   }

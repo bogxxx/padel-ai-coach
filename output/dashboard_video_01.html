@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stroke DNA Profiler — Video 01 Analysis</title>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#1a1a2e;--bg2:#16213e;--bg3:#0f3460;
+  --purple:#6c5ce7;--purple-light:#a29bfe;--purple-dark:#5a4bd1;
+  --gold:#fdcb6e;--gold-dark:#e17055;--gold-light:#ffeaa7;
+  --white:#f5f6fa;--gray:#dfe6e9;--gray-dim:#636e72;--gray-dark:#2d3436;
+  --red:#ff6b6b;--green:#00b894;--blue:#74b9ff;--cyan:#81ecec;
+  --card:#1e2a4a;--card-border:#2d3a5a;
+  --font:'Segoe UI','Inter',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--white);line-height:1.6;overflow-x:hidden}
+a{color:var(--purple-light);text-decoration:none}
+
+/* ===== LAYOUT ===== */
+.container{max-width:1320px;margin:0 auto;padding:0 20px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+/* ===== CARDS ===== */
+.card{background:var(--card);border:1px solid var(--card-border);border-radius:16px;padding:28px;margin-bottom:24px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(108,92,231,.15)}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--purple),var(--gold));border-radius:16px 16px 0 0}
+.card h2{font-size:1.25rem;font-weight:700;margin-bottom:16px;color:var(--gold);letter-spacing:-.02em}
+.card h3{font-size:1rem;font-weight:600;margin-bottom:12px;color:var(--purple-light)}
+.card p{color:var(--gray);font-size:.9rem}
+
+/* ===== HEADER ===== */
+.hero{padding:48px 0 32px;text-align:center;position:relative}
+.hero::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:80%;height:1px;background:linear-gradient(90deg,transparent,var(--purple),var(--gold),var(--purple),transparent)}
+.hero-badge{display:inline-block;background:linear-gradient(135deg,var(--purple),var(--purple-dark));color:#fff;font-size:.75rem;font-weight:700;padding:6px 18px;border-radius:20px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:16px}
+.hero h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;background:linear-gradient(135deg,var(--white),var(--purple-light),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-.03em;line-height:1.15}
+.hero .subtitle{color:var(--gray-dim);font-size:1rem;margin-top:8px;font-weight:400}
+.meta-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;margin-top:24px}
+.meta-item{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--gray)}
+.meta-item .label{color:var(--gray-dim);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em}
+.meta-item .value{color:var(--white);font-weight:600;font-family:var(--mono);font-size:.95rem}
+
+/* ===== KPI ROW ===== */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:32px 0}
+.kpi{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:20px;text-align:center;position:relative;overflow:hidden}
+.kpi .kpi-val{font-size:2.2rem;font-weight:800;font-family:var(--mono);color:var(--white);line-height:1}
+.kpi .kpi-label{font-size:.75rem;color:var(--gray-dim);text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
+.kpi.alert .kpi-val{color:var(--red)}
+.kpi.warn .kpi-val{color:var(--gold)}
+.kpi.good .kpi-val{color:var(--green)}
+.kpi.purple-glow{border-color:var(--purple);box-shadow:0 0 20px rgba(108,92,231,.15)}
+
+/* ===== TOOLTIP ===== */
+.tip{position:relative;cursor:help}
+.tip .tiptext{visibility:hidden;opacity:0;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#2d3436;color:var(--white);font-size:.78rem;padding:8px 14px;border-radius:8px;white-space:nowrap;z-index:100;transition:opacity .2s;pointer-events:none;border:1px solid var(--card-border);max-width:280px;white-space:normal;text-align:left;line-height:1.4}
+.tip:hover .tiptext{visibility:visible;opacity:1}
+.tip .tiptext::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#2d3436}
+
+/* ===== SECTION ANCHORS ===== */
+section{padding:12px 0}
+.section-num{display:inline-block;background:var(--purple);color:#fff;font-size:.7rem;font-weight:700;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;margin-right:8px;vertical-align:middle}
+
+/* ===== DNA HELIX ===== */
+.dna-container{overflow-x:auto;padding:20px 0}
+.dna-svg{display:block;margin:0 auto}
+.dna-node{transition:r .2s,fill .2s}
+.dna-node:hover{r:10;filter:drop-shadow(0 0 6px var(--purple))}
+
+/* ===== RADAR ===== */
+.radar-wrap{display:flex;align-items:center;justify-content:center;gap:40px;flex-wrap:wrap}
+.radar-legend{display:flex;flex-direction:column;gap:12px}
+.radar-legend-item{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.radar-legend-item .dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+
+/* ===== HEATMAP ===== */
+.heatmap-grid{display:grid;grid-template-columns:repeat(17,1fr);gap:4px}
+.heat-cell{aspect-ratio:1;border-radius:6px;position:relative;cursor:pointer;transition:transform .15s}
+.heat-cell:hover{transform:scale(1.25);z-index:10}
+.heat-cell .cell-tip{visibility:hidden;opacity:0;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#2d3436;color:#fff;font-size:.72rem;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:50;transition:opacity .15s;border:1px solid var(--card-border)}
+.heat-cell:hover .cell-tip{visibility:visible;opacity:1}
+@media(max-width:700px){.heatmap-grid{grid-template-columns:repeat(6,1fr)}}
+
+/* ===== RANKING ===== */
+.rank-list{list-style:none}
+.rank-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;margin-bottom:6px;background:rgba(255,255,255,.03);transition:background .15s}
+.rank-item:hover{background:rgba(108,92,231,.12)}
+.rank-num{font-family:var(--mono);font-size:.85rem;color:var(--gray-dim);width:28px;text-align:right;flex-shrink:0}
+.rank-bar-wrap{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.rank-bar{height:100%;border-radius:4px;transition:width .5s}
+.rank-val{font-family:var(--mono);font-size:.8rem;color:var(--gray);width:60px;text-align:right;flex-shrink:0}
+.rank-type{font-size:.75rem;color:var(--gray-dim);width:80px;flex-shrink:0}
+.rank-best{border-left:3px solid var(--green)}
+.rank-worst{border-left:3px solid var(--red)}
+
+/* ===== STICK FIGURE ===== */
+.stick-wrap{display:flex;justify-content:center;gap:60px;flex-wrap:wrap;margin:20px 0}
+.stick-fig{text-align:center}
+.stick-fig svg{display:block;margin:0 auto 12px}
+.stick-fig .fig-label{font-size:.85rem;font-weight:600}
+.stick-fig .fig-sub{font-size:.75rem;color:var(--gray-dim);margin-top:4px}
+
+/* ===== ZERO PREP ===== */
+.zero-hero{text-align:center;padding:40px 20px}
+.zero-num{font-size:8rem;font-weight:900;font-family:var(--mono);color:var(--red);line-height:1;text-shadow:0 0 60px rgba(255,107,107,.3)}
+.zero-label{font-size:1.1rem;color:var(--gray);margin-top:8px}
+.zero-context{max-width:600px;margin:20px auto 0;font-size:.88rem;color:var(--gray-dim);line-height:1.7}
+.pulse{animation:pulse-anim 2s ease-in-out infinite}
+@keyframes pulse-anim{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(1.04)}}
+
+/* ===== TIMELINE ===== */
+.timeline-track{position:relative;height:80px;background:rgba(255,255,255,.03);border-radius:12px;overflow:hidden;margin:16px 0}
+.timeline-mark{position:absolute;top:0;height:100%;width:3px;border-radius:2px;transition:width .15s,opacity .15s}
+.timeline-mark:hover{width:6px;opacity:1!important}
+.timeline-mark .tm-tip{visibility:hidden;opacity:0;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#2d3436;color:#fff;font-size:.72rem;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:50;transition:opacity .15s;border:1px solid var(--card-border)}
+.timeline-mark:hover .tm-tip{visibility:visible;opacity:1}
+.timeline-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--gray-dim);font-family:var(--mono);margin-top:4px}
+.tl-legend{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+.tl-legend span{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--gray)}
+.tl-legend span::before{content:'';width:10px;height:10px;border-radius:3px}
+.tl-legend .tl-volley::before{background:var(--purple)}
+.tl-legend .tl-ground::before{background:var(--gold)}
+.tl-legend .tl-overhead::before{background:var(--red)}
+
+/* ===== WATERFALL ===== */
+.waterfall{display:flex;align-items:flex-end;gap:6px;height:200px;padding:0 4px}
+.wf-bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end}
+.wf-bar{width:100%;border-radius:6px 6px 0 0;transition:filter .15s;position:relative;cursor:pointer;min-width:16px}
+.wf-bar:hover{filter:brightness(1.3)}
+.wf-bar .wf-tip{visibility:hidden;opacity:0;position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#2d3436;color:#fff;font-size:.72rem;padding:5px 9px;border-radius:6px;white-space:nowrap;z-index:50;transition:opacity .15s;border:1px solid var(--card-border)}
+.wf-bar:hover .wf-tip{visibility:visible;opacity:1}
+.wf-label{font-size:.6rem;color:var(--gray-dim);margin-top:4px;font-family:var(--mono);writing-mode:vertical-rl;text-orientation:mixed;max-height:60px;overflow:hidden}
+
+/* ===== CONTACT ===== */
+.contact-visual{display:flex;align-items:center;justify-content:center;gap:40px;flex-wrap:wrap;margin:20px 0}
+.contact-metric{text-align:center}
+.contact-metric .cm-val{font-size:2rem;font-weight:800;font-family:var(--mono)}
+.contact-metric .cm-label{font-size:.75rem;color:var(--gray-dim);text-transform:uppercase;margin-top:4px}
+
+/* ===== ERRORS LIST ===== */
+.error-list{list-style:none}
+.error-item{display:flex;gap:14px;padding:14px;border-radius:10px;margin-bottom:8px;background:rgba(255,255,255,.03);border-left:3px solid var(--red);transition:background .15s}
+.error-item:hover{background:rgba(255,107,107,.06)}
+.error-ts{font-family:var(--mono);font-size:.8rem;color:var(--gold);white-space:nowrap;flex-shrink:0;min-width:50px}
+.error-sev{display:inline-block;font-size:.65rem;font-weight:700;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0}
+.sev-critical{background:rgba(255,107,107,.2);color:var(--red)}
+.sev-high{background:rgba(253,203,110,.2);color:var(--gold)}
+.sev-medium{background:rgba(108,92,231,.2);color:var(--purple-light)}
+.error-desc{font-size:.88rem;color:var(--gray);flex:1}
+
+/* ===== ROADMAP ===== */
+.roadmap{position:relative;padding-left:32px}
+.roadmap::before{content:'';position:absolute;left:14px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--purple),var(--gold),var(--green))}
+.rm-step{position:relative;margin-bottom:28px;padding-left:24px}
+.rm-step::before{content:'';position:absolute;left:-24px;top:4px;width:16px;height:16px;border-radius:50%;border:3px solid var(--purple);background:var(--bg)}
+.rm-step.done::before{background:var(--green);border-color:var(--green)}
+.rm-step .rm-title{font-weight:700;font-size:.95rem;color:var(--white)}
+.rm-step .rm-desc{font-size:.84rem;color:var(--gray-dim);margin-top:4px;line-height:1.6}
+.rm-step .rm-tag{display:inline-block;font-size:.65rem;font-weight:700;padding:2px 10px;border-radius:10px;margin-top:6px;text-transform:uppercase;letter-spacing:.05em}
+.rm-tag.now{background:rgba(255,107,107,.15);color:var(--red)}
+.rm-tag.next{background:rgba(253,203,110,.15);color:var(--gold)}
+.rm-tag.later{background:rgba(108,92,231,.15);color:var(--purple-light)}
+
+/* ===== NAV ===== */
+.nav-dots{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:999}
+.nav-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.15);border:none;cursor:pointer;transition:background .2s,transform .2s}
+.nav-dot:hover,.nav-dot.active{background:var(--purple);transform:scale(1.4)}
+@media(max-width:700px){.nav-dots{display:none}}
+
+/* ===== FOOTER ===== */
+.footer{text-align:center;padding:40px 20px;color:var(--gray-dim);font-size:.78rem;border-top:1px solid var(--card-border);margin-top:40px}
+
+.lang-switch{position:fixed;top:12px;right:12px;z-index:10000;display:flex;gap:0;border-radius:6px;overflow:hidden;border:1px solid var(--card-border);font-family:var(--mono);font-size:.75rem}
+.lang-btn{padding:6px 14px;background:var(--card);color:var(--gray-dim);border:none;cursor:pointer;transition:background .2s,color .2s;font-family:var(--mono);font-size:.75rem}
+.lang-btn.active{background:var(--purple);color:#fff;font-weight:700}
+.lang-btn:hover:not(.active){background:var(--bg2)}
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<!-- NAV DOTS -->
+<nav class="nav-dots" aria-label="Section navigation">
+  <button class="nav-dot" onclick="document.getElementById('s1').scrollIntoView({behavior:'smooth'})" title="Header"></button>
+  <button class="nav-dot" onclick="document.getElementById('s2').scrollIntoView({behavior:'smooth'})" title="DNA Helix"></button>
+  <button class="nav-dot" onclick="document.getElementById('s3').scrollIntoView({behavior:'smooth'})" title="Radar"></button>
+  <button class="nav-dot" onclick="document.getElementById('s4').scrollIntoView({behavior:'smooth'})" title="Heatmap"></button>
+  <button class="nav-dot" onclick="document.getElementById('s5').scrollIntoView({behavior:'smooth'})" title="Ranking"></button>
+  <button class="nav-dot" onclick="document.getElementById('s6').scrollIntoView({behavior:'smooth'})" title="Readiness"></button>
+  <button class="nav-dot" onclick="document.getElementById('s7').scrollIntoView({behavior:'smooth'})" title="Zero Prep"></button>
+  <button class="nav-dot" onclick="document.getElementById('s8').scrollIntoView({behavior:'smooth'})" title="Timeline"></button>
+  <button class="nav-dot" onclick="document.getElementById('s9').scrollIntoView({behavior:'smooth'})" title="Hip Drop"></button>
+  <button class="nav-dot" onclick="document.getElementById('s10').scrollIntoView({behavior:'smooth'})" title="Contact"></button>
+  <button class="nav-dot" onclick="document.getElementById('s11').scrollIntoView({behavior:'smooth'})" title="Errors"></button>
+  <button class="nav-dot" onclick="document.getElementById('s12').scrollIntoView({behavior:'smooth'})" title="Roadmap"></button>
+</nav>
+
+<div class="container">
+
+<div style="padding:12px 0 0">
+  <a href="dashboard_master.html" style="color:var(--purple-light);font-size:0.9rem;text-decoration:none;font-weight:600" data-i18n="back_link">&larr; Master Dashboard</a>
+</div>
+
+<!-- ============================================================ -->
+<!-- SECTION 1: HEADER -->
+<!-- ============================================================ -->
+<header class="hero" id="s1">
+  <div class="hero-badge">Video 01 &mdash; INTERPADEL</div>
+  <h1>Stroke DNA Profiler</h1>
+  <p class="subtitle" data-i18n="hero_subtitle">Генетический анализ техники ударов &mdash; расшифровка каждого движения</p>
+
+  <div class="meta-bar">
+    <div class="meta-item">
+      <div><span class="label" data-i18n="meta_file">Файл</span><br><span class="value">normalized_01.mp4</span></div>
+    </div>
+    <div class="meta-item">
+      <div><span class="label" data-i18n="meta_duration">Длительность</span><br><span class="value">6:06</span></div>
+    </div>
+    <div class="meta-item">
+      <div><span class="label" data-i18n="meta_strokes">Удары</span><br><span class="value">17</span></div>
+    </div>
+    <div class="meta-item">
+      <div><span class="label">Tracking</span><br><span class="value">68%</span></div>
+    </div>
+    <div class="meta-item">
+      <div><span class="label" data-i18n="meta_level">Уровень</span><br><span class="value">Amateur-Intermediate</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- KPI ROW -->
+<div class="kpi-row">
+  <div class="kpi alert">
+    <div class="kpi-val">161.4&deg;</div>
+    <div class="kpi-label" data-i18n="kpi_knee_bend">Сгибание колен (худшее)</div>
+  </div>
+  <div class="kpi alert">
+    <div class="kpi-val">0%</div>
+    <div class="kpi-label" data-i18n="kpi_early_prep">Ранняя подготовка ракетки</div>
+  </div>
+  <div class="kpi warn">
+    <div class="kpi-val">14%</div>
+    <div class="kpi-label" data-i18n="kpi_bent_knee_frames">Кадры с согнутыми коленями</div>
+  </div>
+  <div class="kpi purple-glow">
+    <div class="kpi-val">828</div>
+    <div class="kpi-label" data-i18n="kpi_pose_frames">Кадров позы проанализировано</div>
+  </div>
+  <div class="kpi warn">
+    <div class="kpi-val">179.4&deg;</div>
+    <div class="kpi-label" data-i18n="kpi_max_elbow">Макс. разгибание локтя</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- SECTION 2: STROKE TYPE DNA HELIX -->
+<!-- ============================================================ -->
+<section id="s2">
+<div class="card">
+  <h2 data-i18n-html="s2_title"><span class="section-num">1</span> Stroke DNA Helix &mdash; Последовательность 17 ударов</h2>
+  <p style="margin-bottom:16px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s2_desc">Каждый узел &mdash; один удар. Верхняя спираль: тип удара. Нижняя спираль: скорость запястья. Соединения показывают парные характеристики каждого удара.</p>
+  <div class="dna-container">
+    <svg class="dna-svg" viewBox="0 0 900 200" width="100%" height="200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="helixG" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#6c5ce7"/>
+          <stop offset="100%" stop-color="#fdcb6e"/>
+        </linearGradient>
+      </defs>
+      <!-- background axis -->
+      <line x1="40" y1="100" x2="860" y2="100" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      <!-- helix connectors + nodes generated for 17 strokes -->
+      <!-- Stroke positions: evenly spaced from x=50 to x=850 -->
+      <!-- Top strand: y based on sin wave, Bottom strand: inverse -->
+      <!-- stroke 1: volley BH -->
+      <line x1="50" y1="55" x2="50" y2="145" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="50" cy="55" r="7" fill="#6c5ce7" class="dna-node"><title>1. Volley BH | v=0.187</title></circle>
+      <circle cx="50" cy="145" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.187</title></circle>
+
+      <!-- stroke 2: volley BH -->
+      <line x1="100" y1="42" x2="100" y2="158" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="100" cy="42" r="7" fill="#6c5ce7" class="dna-node"><title>2. Volley BH | v=0.176</title></circle>
+      <circle cx="100" cy="158" r="5" fill="#3a7bc8" class="dna-node"><title>Wrist: 0.176</title></circle>
+
+      <!-- stroke 3: overhead -->
+      <line x1="150" y1="38" x2="150" y2="162" stroke="rgba(255,107,107,.3)" stroke-width="1"/>
+      <circle cx="150" cy="38" r="9" fill="#ff6b6b" class="dna-node"><title>3. OVERHEAD | v=0.291 | ref=0.401</title></circle>
+      <circle cx="150" cy="162" r="7" fill="#e17055" class="dna-node"><title>Wrist: 0.291 (highest)</title></circle>
+
+      <!-- stroke 4: groundstroke BH -->
+      <line x1="200" y1="44" x2="200" y2="156" stroke="rgba(253,203,110,.3)" stroke-width="1"/>
+      <circle cx="200" cy="44" r="8" fill="#fdcb6e" class="dna-node"><title>4. Groundstroke BH | v=0.197</title></circle>
+      <circle cx="200" cy="156" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.197</title></circle>
+
+      <!-- stroke 5: volley FH -->
+      <line x1="250" y1="58" x2="250" y2="142" stroke="rgba(0,184,148,.3)" stroke-width="1"/>
+      <circle cx="250" cy="58" r="8" fill="#00b894" class="dna-node"><title>5. Volley FH | v=0.311 | ref=0.426</title></circle>
+      <circle cx="250" cy="142" r="7" fill="#e17055" class="dna-node"><title>Wrist: 0.311 (2nd highest)</title></circle>
+
+      <!-- stroke 6: volley BH -->
+      <line x1="300" y1="75" x2="300" y2="125" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="300" cy="75" r="7" fill="#6c5ce7" class="dna-node"><title>6. Volley BH | v=0.189</title></circle>
+      <circle cx="300" cy="125" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.189</title></circle>
+
+      <!-- stroke 7: volley BH -->
+      <line x1="350" y1="90" x2="350" y2="110" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="350" cy="90" r="7" fill="#6c5ce7" class="dna-node"><title>7. Volley BH | v=0.221</title></circle>
+      <circle cx="350" cy="110" r="5" fill="#5dade2" class="dna-node"><title>Wrist: 0.221</title></circle>
+
+      <!-- stroke 8: volley BH -->
+      <line x1="400" y1="96" x2="400" y2="104" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="400" cy="96" r="7" fill="#6c5ce7" class="dna-node"><title>8. Volley BH | v=0.197</title></circle>
+      <circle cx="400" cy="104" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.197</title></circle>
+
+      <!-- stroke 9: volley BH -->
+      <line x1="450" y1="90" x2="450" y2="110" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="450" cy="90" r="7" fill="#6c5ce7" class="dna-node"><title>9. Volley BH | v=0.187</title></circle>
+      <circle cx="450" cy="110" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.187</title></circle>
+
+      <!-- stroke 10: volley BH -->
+      <line x1="500" y1="75" x2="500" y2="125" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="500" cy="75" r="7" fill="#6c5ce7" class="dna-node"><title>10. Volley BH | v=0.194</title></circle>
+      <circle cx="500" cy="125" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.194</title></circle>
+
+      <!-- stroke 11: volley BH -->
+      <line x1="550" y1="58" x2="550" y2="142" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="550" cy="58" r="7" fill="#6c5ce7" class="dna-node"><title>11. Volley BH | v=0.189</title></circle>
+      <circle cx="550" cy="142" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.189</title></circle>
+
+      <!-- stroke 12: volley BH -->
+      <line x1="600" y1="44" x2="600" y2="156" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="600" cy="44" r="7" fill="#6c5ce7" class="dna-node"><title>12. Volley BH | v=0.198</title></circle>
+      <circle cx="600" cy="156" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.198</title></circle>
+
+      <!-- stroke 13: volley BH -->
+      <line x1="650" y1="38" x2="650" y2="162" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="650" cy="38" r="7" fill="#6c5ce7" class="dna-node"><title>13. Volley BH | v=0.230</title></circle>
+      <circle cx="650" cy="162" r="6" fill="#5dade2" class="dna-node"><title>Wrist: 0.230</title></circle>
+
+      <!-- stroke 14: volley BH -->
+      <line x1="700" y1="42" x2="700" y2="158" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="700" cy="42" r="7" fill="#6c5ce7" class="dna-node"><title>14. Volley BH | v=0.209</title></circle>
+      <circle cx="700" cy="158" r="5" fill="#4fa3d9" class="dna-node"><title>Wrist: 0.209</title></circle>
+
+      <!-- stroke 15: groundstroke BH -->
+      <line x1="750" y1="55" x2="750" y2="145" stroke="rgba(253,203,110,.3)" stroke-width="1"/>
+      <circle cx="750" cy="55" r="8" fill="#fdcb6e" class="dna-node"><title>15. Groundstroke BH | v=0.229</title></circle>
+      <circle cx="750" cy="145" r="6" fill="#5dade2" class="dna-node"><title>Wrist: 0.229</title></circle>
+
+      <!-- stroke 16: volley BH -->
+      <line x1="800" y1="72" x2="800" y2="128" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="800" cy="72" r="7" fill="#6c5ce7" class="dna-node"><title>16. Volley BH | v=0.187</title></circle>
+      <circle cx="800" cy="128" r="5" fill="#4a90d9" class="dna-node"><title>Wrist: 0.187</title></circle>
+
+      <!-- stroke 17: volley BH -->
+      <line x1="850" y1="85" x2="850" y2="115" stroke="rgba(108,92,231,.2)" stroke-width="1"/>
+      <circle cx="850" cy="85" r="7" fill="#6c5ce7" class="dna-node"><title>17. Volley BH | v=0.207</title></circle>
+      <circle cx="850" cy="115" r="5" fill="#4fa3d9" class="dna-node"><title>Wrist: 0.207</title></circle>
+
+      <!-- top strand connector -->
+      <polyline points="50,55 100,42 150,38 200,44 250,58 300,75 350,90 400,96 450,90 500,75 550,58 600,44 650,38 700,42 750,55 800,72 850,85" fill="none" stroke="url(#helixG)" stroke-width="2" stroke-dasharray="4,3" opacity=".5"/>
+      <!-- bottom strand connector -->
+      <polyline points="50,145 100,158 150,162 200,156 250,142 300,125 350,110 400,104 450,110 500,125 550,142 600,156 650,162 700,158 750,145 800,128 850,115" fill="none" stroke="url(#helixG)" stroke-width="2" stroke-dasharray="4,3" opacity=".3"/>
+
+      <!-- legend -->
+      <circle cx="50" cy="188" r="5" fill="#6c5ce7"/><text x="60" y="192" fill="#636e72" font-size="10">Volley</text>
+      <circle cx="130" cy="188" r="5" fill="#fdcb6e"/><text x="140" y="192" fill="#636e72" font-size="10">Ground</text>
+      <circle cx="210" cy="188" r="5" fill="#ff6b6b"/><text x="220" y="192" fill="#636e72" font-size="10">Overhead</text>
+      <circle cx="310" cy="188" r="5" fill="#00b894"/><text x="320" y="192" fill="#636e72" font-size="10">Forehand</text>
+    </svg>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 3: STROKE DOMINANCE RADAR -->
+<!-- ============================================================ -->
+<section id="s3">
+<div class="card">
+  <h2 data-i18n-html="s3_title"><span class="section-num">2</span> Stroke Dominance Radar &mdash; Распределение ударов</h2>
+  <div class="radar-wrap">
+    <svg viewBox="0 0 300 300" width="300" height="300" xmlns="http://www.w3.org/2000/svg">
+      <!-- grid rings -->
+      <circle cx="150" cy="150" r="120" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      <circle cx="150" cy="150" r="90" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      <circle cx="150" cy="150" r="60" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      <circle cx="150" cy="150" r="30" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+      <!-- axes: 4 directions: top=Volley BH, right=Volley FH, bottom=Groundstroke, left=Overhead -->
+      <line x1="150" y1="30" x2="150" y2="270" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <line x1="30" y1="150" x2="270" y2="150" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+      <!-- labels -->
+      <text x="150" y="20" text-anchor="middle" fill="#f5f6fa" font-size="11" font-weight="600">Volley BH (13)</text>
+      <text x="285" y="154" text-anchor="start" fill="#f5f6fa" font-size="11" font-weight="600">Volley FH (1)</text>
+      <text x="150" y="290" text-anchor="middle" fill="#f5f6fa" font-size="11" font-weight="600">Groundstroke (2)</text>
+      <text x="15" y="154" text-anchor="start" fill="#f5f6fa" font-size="11" font-weight="600">Overhead (1)</text>
+      <!-- scale labels -->
+      <text x="155" y="62" fill="#636e72" font-size="8">10</text>
+      <text x="155" y="92" fill="#636e72" font-size="8">7</text>
+      <text x="155" y="122" fill="#636e72" font-size="8">4</text>
+      <!-- data polygon: BH volley=13/14*120=111.4 top, FH volley=1/14*120=8.6 right, GS=2/14*120=17.1 bottom, OH=1/14*120=8.6 left -->
+      <polygon points="150,38.6  158.6,150  150,132.9  141.4,150" fill="rgba(108,92,231,.25)" stroke="var(--purple)" stroke-width="2.5"/>
+      <!-- data dots -->
+      <circle cx="150" cy="38.6" r="6" fill="var(--purple)"><title>Volley Backhand: 13</title></circle>
+      <circle cx="158.6" cy="150" r="5" fill="var(--green)"><title>Volley Forehand: 1</title></circle>
+      <circle cx="150" cy="132.9" r="5" fill="var(--gold)"><title>Groundstroke: 2</title></circle>
+      <circle cx="141.4" cy="150" r="5" fill="var(--red)"><title>Overhead: 1</title></circle>
+      <!-- ideal polygon (balanced would be ~4 each = 34.3) -->
+      <polygon points="150,115.7  184.3,150  150,184.3  115.7,150" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="190" y="120" fill="#636e72" font-size="8" font-style="italic">ideal balance</text>
+    </svg>
+
+    <div class="radar-legend">
+      <div class="radar-legend-item"><div class="dot" style="background:var(--purple)"></div> Volley Backhand &mdash; <strong>13</strong> (76%)</div>
+      <div class="radar-legend-item"><div class="dot" style="background:var(--green)"></div> Volley Forehand &mdash; <strong>1</strong> (6%)</div>
+      <div class="radar-legend-item"><div class="dot" style="background:var(--gold)"></div> Groundstroke &mdash; <strong>2</strong> (12%)</div>
+      <div class="radar-legend-item"><div class="dot" style="background:var(--red)"></div> Overhead &mdash; <strong>1</strong> (6%)</div>
+      <p style="margin-top:12px;font-size:.82rem;color:var(--gray-dim);max-width:280px;line-height:1.6" data-i18n-html="s3_imbalance">
+        <strong style="color:var(--red)">Критический дисбаланс:</strong> 76% всех ударов &mdash; бэкхенд воллей. Игрок избегает форхенд-сторону и редко бьёт с отскока. Это не "предпочтение" &mdash; это ограничение.
+      </p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 4: WRIST VELOCITY HEATMAP -->
+<!-- ============================================================ -->
+<section id="s4">
+<div class="card">
+  <h2 data-i18n-html="s4_title"><span class="section-num">3</span> Wrist Velocity Heatmap &mdash; Скорость запястья по ударам</h2>
+  <p style="margin-bottom:16px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s4_desc">Каждая ячейка = 1 удар (хронологически). Чем горячее цвет, тем выше скорость запястья. Диапазон: 0.176 &ndash; 0.311.</p>
+  <div class="heatmap-grid">
+    <!-- Cell colors computed: min=0.176 max=0.311 range=0.135 -->
+    <!-- hue interpolation: cold (#3a7bc8) to hot (#ff6b6b) -->
+    <div class="heat-cell" style="background:#5b7fc4;border-radius:6px"><span class="cell-tip">#1 Volley BH<br>v=0.187</span></div>
+    <div class="heat-cell" style="background:#3a7bc8;border-radius:6px"><span class="cell-tip">#2 Volley BH<br>v=0.176 (MIN)</span></div>
+    <div class="heat-cell" style="background:#e85d5d;border-radius:6px"><span class="cell-tip">#3 Overhead<br>v=0.291</span></div>
+    <div class="heat-cell" style="background:#6a88c0;border-radius:6px"><span class="cell-tip">#4 Ground BH<br>v=0.197</span></div>
+    <div class="heat-cell" style="background:#ff6b6b;border-radius:6px"><span class="cell-tip">#5 Volley FH<br>v=0.311 (MAX)</span></div>
+    <div class="heat-cell" style="background:#5e81c3;border-radius:6px"><span class="cell-tip">#6 Volley BH<br>v=0.189</span></div>
+    <div class="heat-cell" style="background:#9e8ba8;border-radius:6px"><span class="cell-tip">#7 Volley BH<br>v=0.221</span></div>
+    <div class="heat-cell" style="background:#6a88c0;border-radius:6px"><span class="cell-tip">#8 Volley BH<br>v=0.197</span></div>
+    <div class="heat-cell" style="background:#5b7fc4;border-radius:6px"><span class="cell-tip">#9 Volley BH<br>v=0.187</span></div>
+    <div class="heat-cell" style="background:#6385c1;border-radius:6px"><span class="cell-tip">#10 Volley BH<br>v=0.194</span></div>
+    <div class="heat-cell" style="background:#5e81c3;border-radius:6px"><span class="cell-tip">#11 Volley BH<br>v=0.189</span></div>
+    <div class="heat-cell" style="background:#6b89bf;border-radius:6px"><span class="cell-tip">#12 Volley BH<br>v=0.198</span></div>
+    <div class="heat-cell" style="background:#ab8d9e;border-radius:6px"><span class="cell-tip">#13 Volley BH<br>v=0.230</span></div>
+    <div class="heat-cell" style="background:#8487b3;border-radius:6px"><span class="cell-tip">#14 Volley BH<br>v=0.209</span></div>
+    <div class="heat-cell" style="background:#a68da0;border-radius:6px"><span class="cell-tip">#15 Ground BH<br>v=0.229</span></div>
+    <div class="heat-cell" style="background:#5b7fc4;border-radius:6px"><span class="cell-tip">#16 Volley BH<br>v=0.187</span></div>
+    <div class="heat-cell" style="background:#7e86b6;border-radius:6px"><span class="cell-tip">#17 Volley BH<br>v=0.207</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:12px;font-size:.72rem;color:var(--gray-dim);font-family:var(--mono)">
+    <span>0.176 (cold)</span>
+    <span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:80px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3a7bc8,#6a88c0,#9e8ba8,#d47878,#ff6b6b)"></span></span>
+    <span>0.311 (hot)</span>
+  </div>
+  <p style="margin-top:14px;font-size:.82rem;color:var(--gray-dim);line-height:1.6" data-i18n-html="s4_observation">
+    <strong style="color:var(--gold)">Наблюдение:</strong> Средняя скорость запястья ~0.203 &mdash; ниже, чем в video_00. Два &laquo;горячих&raquo; удара (#3 overhead и #5 forehand volley) резко выделяются на фоне остальных. Монотонная бэкхенд-стена: почти все удары в узком коридоре 0.176&ndash;0.198.
+  </p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 5: REFERENCE SIMILARITY RANKING -->
+<!-- ============================================================ -->
+<section id="s5">
+<div class="card">
+  <h2 data-i18n-html="s5_title"><span class="section-num">4</span> Reference Similarity Ranking &mdash; DTW к эталону</h2>
+  <p style="margin-bottom:16px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s5_desc">Только 2 удара имеют DTW-данные (с достаточной уверенностью классификатора). Остальные 15 ударов не прошли порог уверенности &mdash; что само по себе является диагностическим сигналом.</p>
+
+  <div class="grid-2">
+    <div>
+      <h3 data-i18n="s5_dtw_hits">Удары с DTW-данными</h3>
+      <ul class="rank-list">
+        <li class="rank-item rank-best">
+          <span class="rank-num">#5</span>
+          <span class="rank-type">Volley FH</span>
+          <div class="rank-bar-wrap"><div class="rank-bar" style="width:42.6%;background:linear-gradient(90deg,var(--green),var(--cyan))"></div></div>
+          <span class="rank-val tip">ref: 0.426<span class="tiptext" data-i18n="s5_tip_best">DTW distance: 11.525 &mdash; Лучший из двух. Forehand volley ближе к эталону, но 42.6% &mdash; всё ещё далеко от идеала.</span></span>
+        </li>
+        <li class="rank-item rank-worst">
+          <span class="rank-num">#3</span>
+          <span class="rank-type">Overhead</span>
+          <div class="rank-bar-wrap"><div class="rank-bar" style="width:40.1%;background:linear-gradient(90deg,var(--gold),var(--red))"></div></div>
+          <span class="rank-val tip">ref: 0.401<span class="tiptext" data-i18n="s5_tip_worst">DTW distance: 11.870 &mdash; Худший из двух. Overhead далёк от эталонного движения.</span></span>
+        </li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-i18n="s5_diag_title">Диагностика: 15 ударов без DTW</h3>
+      <div style="background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.2);border-radius:10px;padding:16px;font-size:.85rem;color:var(--gray);line-height:1.6" data-i18n-html="s5_diag_body">
+        <strong style="color:var(--red)">88% ударов</strong> не получили оценку сходства с эталоном. Это означает, что классификатор не был &laquo;уверен&raquo; в типе удара &mdash; движения слишком нестандартны или слабо выражены.<br><br>
+        <strong style="color:var(--gold)">Причина:</strong> Бэкхенд-воллей выполняется практически без подготовки (0% early prep), с минимальным замахом. Для CV-модели такие движения выглядят как &laquo;шум&raquo;, а не как удар.
+      </div>
+    </div>
+  </div>
+
+  <!-- All 17 strokes mini-bars -->
+  <h3 style="margin-top:24px" data-i18n="s5_all17">Все 17 ударов &mdash; wrist velocity (как proxy качества)</h3>
+  <ul class="rank-list">
+    <li class="rank-item"><span class="rank-num">5</span><span class="rank-type">Vol FH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:100%;background:var(--green)"></div></div><span class="rank-val">0.311</span></li>
+    <li class="rank-item"><span class="rank-num">3</span><span class="rank-type">Overhead</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:85.4%;background:var(--red)"></div></div><span class="rank-val">0.291</span></li>
+    <li class="rank-item"><span class="rank-num">13</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:60%;background:var(--purple)"></div></div><span class="rank-val">0.230</span></li>
+    <li class="rank-item"><span class="rank-num">15</span><span class="rank-type">Grd BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:59%;background:var(--gold)"></div></div><span class="rank-val">0.229</span></li>
+    <li class="rank-item"><span class="rank-num">7</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:50%;background:var(--purple)"></div></div><span class="rank-val">0.221</span></li>
+    <li class="rank-item"><span class="rank-num">14</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:36.7%;background:var(--purple)"></div></div><span class="rank-val">0.209</span></li>
+    <li class="rank-item"><span class="rank-num">17</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:34.4%;background:var(--purple)"></div></div><span class="rank-val">0.207</span></li>
+    <li class="rank-item"><span class="rank-num">12</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:24.4%;background:var(--purple)"></div></div><span class="rank-val">0.198</span></li>
+    <li class="rank-item"><span class="rank-num">4</span><span class="rank-type">Grd BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:23.3%;background:var(--gold)"></div></div><span class="rank-val">0.197</span></li>
+    <li class="rank-item"><span class="rank-num">8</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:23.3%;background:var(--purple)"></div></div><span class="rank-val">0.197</span></li>
+    <li class="rank-item"><span class="rank-num">10</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:20%;background:var(--purple)"></div></div><span class="rank-val">0.194</span></li>
+    <li class="rank-item"><span class="rank-num">6</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:14.4%;background:var(--purple)"></div></div><span class="rank-val">0.189</span></li>
+    <li class="rank-item"><span class="rank-num">11</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:14.4%;background:var(--purple)"></div></div><span class="rank-val">0.189</span></li>
+    <li class="rank-item"><span class="rank-num">1</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:12.2%;background:var(--purple)"></div></div><span class="rank-val">0.187</span></li>
+    <li class="rank-item"><span class="rank-num">9</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:12.2%;background:var(--purple)"></div></div><span class="rank-val">0.187</span></li>
+    <li class="rank-item"><span class="rank-num">16</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:12.2%;background:var(--purple)"></div></div><span class="rank-val">0.187</span></li>
+    <li class="rank-item"><span class="rank-num">2</span><span class="rank-type">Vol BH</span><div class="rank-bar-wrap"><div class="rank-bar" style="width:4%;background:var(--purple)"></div></div><span class="rank-val">0.176</span></li>
+  </ul>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 6: PARTNER READINESS COMPARISON -->
+<!-- ============================================================ -->
+<section id="s6">
+<div class="card">
+  <h2 data-i18n-html="s6_title"><span class="section-num">5</span> Partner Readiness Comparison &mdash; Контраст готовности</h2>
+  <p style="margin-bottom:20px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s6_desc">Сравнение стойки игрока (синяя рубашка) с партнёром (оливковая рубашка). Ключевой момент: 01:43 &mdash; вы стоите высоко, партнёр в низкой боевой стойке.</p>
+
+  <div class="stick-wrap">
+    <!-- Player (upright) -->
+    <div class="stick-fig">
+      <svg width="100" height="200" viewBox="0 0 100 200">
+        <!-- head -->
+        <circle cx="50" cy="22" r="14" fill="none" stroke="var(--red)" stroke-width="2.5"/>
+        <!-- body -->
+        <line x1="50" y1="36" x2="50" y2="110" stroke="var(--red)" stroke-width="2.5"/>
+        <!-- arms - racket by hip (bad) -->
+        <line x1="50" y1="55" x2="22" y2="90" stroke="var(--red)" stroke-width="2.5"/>
+        <line x1="50" y1="55" x2="78" y2="90" stroke="var(--red)" stroke-width="2.5"/>
+        <!-- racket drooping -->
+        <line x1="78" y1="90" x2="88" y2="115" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+        <!-- legs - nearly straight (161.4°) -->
+        <line x1="50" y1="110" x2="34" y2="175" stroke="var(--red)" stroke-width="2.5"/>
+        <line x1="50" y1="110" x2="66" y2="175" stroke="var(--red)" stroke-width="2.5"/>
+        <!-- feet -->
+        <line x1="34" y1="175" x2="24" y2="178" stroke="var(--red)" stroke-width="2.5"/>
+        <line x1="66" y1="175" x2="76" y2="178" stroke="var(--red)" stroke-width="2.5"/>
+        <!-- angle indicator -->
+        <text x="50" y="195" text-anchor="middle" fill="var(--red)" font-size="11" font-weight="700">161.4&deg;</text>
+      </svg>
+      <div class="fig-label" style="color:var(--red)" data-i18n="s6_you">Вы (синяя рубашка)</div>
+      <div class="fig-sub" data-i18n-html="s6_you_sub">Колени почти прямые<br>Ракетка у бедра<br>14% кадров в готовности</div>
+    </div>
+
+    <!-- VS -->
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center">
+      <div style="font-size:2.5rem;font-weight:900;color:var(--gray-dim);opacity:.3">VS</div>
+    </div>
+
+    <!-- Partner (ready) -->
+    <div class="stick-fig">
+      <svg width="100" height="200" viewBox="0 0 100 200">
+        <!-- head -->
+        <circle cx="50" cy="30" r="14" fill="none" stroke="var(--green)" stroke-width="2.5"/>
+        <!-- body - leaned forward -->
+        <line x1="50" y1="44" x2="50" y2="108" stroke="var(--green)" stroke-width="2.5"/>
+        <!-- arms - racket up (ready) -->
+        <line x1="50" y1="60" x2="22" y2="75" stroke="var(--green)" stroke-width="2.5"/>
+        <line x1="50" y1="60" x2="78" y2="68" stroke="var(--green)" stroke-width="2.5"/>
+        <!-- racket ready position -->
+        <line x1="78" y1="68" x2="92" y2="52" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+        <!-- legs - bent (athletic) ~130° -->
+        <line x1="50" y1="108" x2="30" y2="155" stroke="var(--green)" stroke-width="2.5"/>
+        <line x1="50" y1="108" x2="70" y2="155" stroke="var(--green)" stroke-width="2.5"/>
+        <line x1="30" y1="155" x2="25" y2="178" stroke="var(--green)" stroke-width="2.5"/>
+        <line x1="70" y1="155" x2="75" y2="178" stroke="var(--green)" stroke-width="2.5"/>
+        <!-- feet wide -->
+        <line x1="25" y1="178" x2="15" y2="181" stroke="var(--green)" stroke-width="2.5"/>
+        <line x1="75" y1="178" x2="85" y2="181" stroke="var(--green)" stroke-width="2.5"/>
+        <!-- angle indicator -->
+        <text x="50" y="195" text-anchor="middle" fill="var(--green)" font-size="11" font-weight="700">~130&deg;</text>
+      </svg>
+      <div class="fig-label" style="color:var(--green)" data-i18n="s6_partner">Партнёр (оливковая)</div>
+      <div class="fig-sub" data-i18n-html="s6_partner_sub">Колени согнуты<br>Ракетка наготове<br>Низкая боевая стойка</div>
+    </div>
+  </div>
+
+  <!-- Comparison bars -->
+  <div class="grid-2" style="margin-top:24px">
+    <div style="text-align:center">
+      <div style="font-size:.75rem;color:var(--gray-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px" data-i18n="s6_bent_knees">Кадры с согнутыми коленями</div>
+      <div style="background:rgba(255,255,255,.04);border-radius:8px;height:24px;overflow:hidden;position:relative">
+        <div style="position:absolute;left:0;top:0;height:100%;width:14%;background:var(--red);border-radius:8px;transition:width .5s"></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:1.5rem;font-weight:800;color:var(--red);margin-top:6px">14%</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:.75rem;color:var(--gray-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px" data-i18n="s6_early_prep">Ранняя подготовка ракетки</div>
+      <div style="background:rgba(255,255,255,.04);border-radius:8px;height:24px;overflow:hidden;position:relative">
+        <div style="position:absolute;left:0;top:0;height:100%;width:0%;background:var(--red);border-radius:8px"></div>
+      </div>
+      <div style="font-family:var(--mono);font-size:1.5rem;font-weight:800;color:var(--red);margin-top:6px">0%</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 7: ZERO PREP ALERT -->
+<!-- ============================================================ -->
+<section id="s7">
+<div class="card" style="border-color:rgba(255,107,107,.3);box-shadow:0 0 40px rgba(255,107,107,.08)">
+  <h2 data-i18n-html="s7_title"><span class="section-num">6</span> Zero Prep Alert &mdash; 0% ранней подготовки ракетки</h2>
+  <div class="zero-hero">
+    <div class="zero-num pulse">0<span style="font-size:3rem;vertical-align:super">%</span></div>
+    <div class="zero-label" style="color:var(--red);font-weight:700;font-size:1.2rem">Early Racket Preparation Ratio</div>
+    <div class="zero-context" data-i18n-html="s7_context">
+      <strong>Что это значит?</strong><br>
+      Ни в одном из 828 проанализированных кадров ракетка не была поднята в позицию готовности ДО начала удара. Каждый удар &mdash; реакция, а не подготовка.<br><br>
+      <strong style="color:var(--gold)">Почему это критично?</strong><br>
+      Профессиональные игроки поднимают ракетку на уровень груди, пока мяч у соперника. Это даёт 200&ndash;400 мс дополнительного времени на реакцию. При 0% подготовке каждый удар начинается с опозданием &mdash; вынужденный &laquo;бэкхенд-щит&raquo; вместо контролируемого удара.
+    </div>
+
+    <!-- Visual: timeline of prep opportunities -->
+    <div style="margin-top:30px">
+      <div style="font-size:.78rem;color:var(--gray-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px" data-i18n="s7_map_label">Карта 17 ударов: подготовлен ли удар?</div>
+      <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap">
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 1: НЕТ подготовки" data-i18n-title="s7_prep_1">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 2: НЕТ подготовки" data-i18n-title="s7_prep_2">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 3: НЕТ подготовки" data-i18n-title="s7_prep_3">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 4: НЕТ подготовки" data-i18n-title="s7_prep_4">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 5: НЕТ подготовки" data-i18n-title="s7_prep_5">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 6: НЕТ подготовки" data-i18n-title="s7_prep_6">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 7: НЕТ подготовки" data-i18n-title="s7_prep_7">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 8: НЕТ подготовки" data-i18n-title="s7_prep_8">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 9: НЕТ подготовки" data-i18n-title="s7_prep_9">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 10: НЕТ подготовки" data-i18n-title="s7_prep_10">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 11: НЕТ подготовки" data-i18n-title="s7_prep_11">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 12: НЕТ подготовки" data-i18n-title="s7_prep_12">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 13: НЕТ подготовки" data-i18n-title="s7_prep_13">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 14: НЕТ подготовки" data-i18n-title="s7_prep_14">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 15: НЕТ подготовки" data-i18n-title="s7_prep_15">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 16: НЕТ подготовки" data-i18n-title="s7_prep_16">&times;</div>
+        <div style="width:28px;height:28px;border-radius:6px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff" title="Удар 17: НЕТ подготовки" data-i18n-title="s7_prep_17">&times;</div>
+      </div>
+      <div style="font-size:.72rem;color:var(--gray-dim);margin-top:8px" data-i18n="s7_legend">&times; = нет подготовки &nbsp; | &nbsp; Все 17/17 ударов без ранней подготовки</div>
+    </div>
+
+    <div style="margin-top:24px;background:rgba(253,203,110,.08);border:1px solid rgba(253,203,110,.2);border-radius:10px;padding:16px;text-align:left;max-width:550px;margin-left:auto;margin-right:auto">
+      <strong style="color:var(--gold);font-size:.85rem" data-i18n="s7_compare">Сравнение с другими клипами:</strong>
+      <div style="display:flex;gap:20px;margin-top:10px;font-family:var(--mono);font-size:.85rem">
+        <div><span style="color:var(--gray-dim)">Video 00:</span> <span style="color:var(--gold)">0.02</span></div>
+        <div><span style="color:var(--gray-dim)">Video 01:</span> <span style="color:var(--red);font-weight:700">0.00</span></div>
+        <div><span style="color:var(--gray-dim)">Video 02:</span> <span style="color:var(--gold)">0.02</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 8: STROKE TIMING PATTERN -->
+<!-- ============================================================ -->
+<section id="s8">
+<div class="card">
+  <h2 data-i18n-html="s8_title"><span class="section-num">7</span> Stroke Timing Pattern &mdash; Хронология ударов</h2>
+  <p style="margin-bottom:16px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s8_desc">Таймлайн 6:06. Каждая полоса = 1 удар. Обратите внимание на кластеры и &laquo;мёртвые зоны&raquo; &mdash; периоды пассивного наблюдения.</p>
+
+  <div class="timeline-track">
+    <!-- Total duration: 365700ms. Each mark positioned as percentage. -->
+    <!-- Silent zone 0-70s (first 19.3%) -->
+    <div style="position:absolute;left:0;top:0;width:19.3%;height:100%;background:rgba(255,107,107,.05);border-right:1px dashed rgba(255,107,107,.2)"></div>
+    <div style="position:absolute;left:8%;top:8px;font-size:.6rem;color:rgba(255,107,107,.5)" data-i18n="s8_pause1">Пауза ~70с</div>
+
+    <!-- Silent zone 155-202s -->
+    <div style="position:absolute;left:42.4%;top:0;width:12.9%;height:100%;background:rgba(255,107,107,.05);border-left:1px dashed rgba(255,107,107,.2);border-right:1px dashed rgba(255,107,107,.2)"></div>
+    <div style="position:absolute;left:45%;top:8px;font-size:.6rem;color:rgba(255,107,107,.5)" data-i18n="s8_pause2">Пауза ~47с</div>
+
+    <!-- Silent zone 272-315s -->
+    <div style="position:absolute;left:74.4%;top:0;width:11.9%;height:100%;background:rgba(255,107,107,.05);border-left:1px dashed rgba(255,107,107,.2);border-right:1px dashed rgba(255,107,107,.2)"></div>
+    <div style="position:absolute;left:77%;top:8px;font-size:.6rem;color:rgba(255,107,107,.5)" data-i18n="s8_pause3">Пауза ~43с</div>
+
+    <!-- Stroke marks -->
+    <!-- 1: 70770ms = 19.35% -->
+    <div class="timeline-mark" style="left:19.35%;background:var(--purple);opacity:.8"><span class="tm-tip">#1 Volley BH 1:10</span></div>
+    <!-- 2: 91561ms = 25.03% -->
+    <div class="timeline-mark" style="left:25.03%;background:var(--purple);opacity:.8"><span class="tm-tip">#2 Volley BH 1:31</span></div>
+    <!-- 3: 109153ms = 29.84% -->
+    <div class="timeline-mark" style="left:29.84%;background:var(--red);opacity:.9"><span class="tm-tip">#3 Overhead 1:49</span></div>
+    <!-- 4: 118350ms = 32.36% -->
+    <div class="timeline-mark" style="left:32.36%;background:var(--gold);opacity:.8"><span class="tm-tip">#4 Ground BH 1:58</span></div>
+    <!-- 5: 124747ms = 34.11% -->
+    <div class="timeline-mark" style="left:34.11%;background:var(--green);opacity:.9"><span class="tm-tip">#5 Volley FH 2:04</span></div>
+    <!-- 6: 155334ms = 42.47% -->
+    <div class="timeline-mark" style="left:42.47%;background:var(--purple);opacity:.8"><span class="tm-tip">#6 Volley BH 2:35</span></div>
+    <!-- 7: 202314ms = 55.32% -->
+    <div class="timeline-mark" style="left:55.32%;background:var(--purple);opacity:.8"><span class="tm-tip">#7 Volley BH 3:22</span></div>
+    <!-- 8: 204713ms = 55.98% -->
+    <div class="timeline-mark" style="left:55.98%;background:var(--purple);opacity:.8"><span class="tm-tip">#8 Volley BH 3:24</span></div>
+    <!-- 9: 211310ms = 57.78% -->
+    <div class="timeline-mark" style="left:57.78%;background:var(--purple);opacity:.8"><span class="tm-tip">#9 Volley BH 3:31</span></div>
+    <!-- 10: 231301ms = 63.25% -->
+    <div class="timeline-mark" style="left:63.25%;background:var(--purple);opacity:.8"><span class="tm-tip">#10 Volley BH 3:51</span></div>
+    <!-- 11: 237899ms = 65.05% -->
+    <div class="timeline-mark" style="left:65.05%;background:var(--purple);opacity:.8"><span class="tm-tip">#11 Volley BH 3:57</span></div>
+    <!-- 12: 268885ms = 73.52% -->
+    <div class="timeline-mark" style="left:73.52%;background:var(--purple);opacity:.8"><span class="tm-tip">#12 Volley BH 4:28</span></div>
+    <!-- 13: 272084ms = 74.39% -->
+    <div class="timeline-mark" style="left:74.39%;background:var(--purple);opacity:.8"><span class="tm-tip">#13 Volley BH 4:32</span></div>
+    <!-- 14: 315665ms = 86.32% -->
+    <div class="timeline-mark" style="left:86.32%;background:var(--purple);opacity:.8"><span class="tm-tip">#14 Volley BH 5:15</span></div>
+    <!-- 15: 316665ms = 86.59% -->
+    <div class="timeline-mark" style="left:86.59%;background:var(--gold);opacity:.8"><span class="tm-tip">#15 Ground BH 5:16</span></div>
+    <!-- 16: 336457ms = 92.01% -->
+    <div class="timeline-mark" style="left:92.01%;background:var(--purple);opacity:.8"><span class="tm-tip">#16 Volley BH 5:36</span></div>
+    <!-- 17: 342854ms = 93.76% -->
+    <div class="timeline-mark" style="left:93.76%;background:var(--purple);opacity:.8"><span class="tm-tip">#17 Volley BH 5:42</span></div>
+  </div>
+
+  <div class="timeline-labels">
+    <span>0:00</span><span>1:00</span><span>2:00</span><span>3:00</span><span>4:00</span><span>5:00</span><span>6:06</span>
+  </div>
+
+  <div class="tl-legend">
+    <span class="tl-volley">Volley</span>
+    <span class="tl-ground">Groundstroke</span>
+    <span class="tl-overhead">Overhead</span>
+  </div>
+
+  <div class="grid-3" style="margin-top:20px">
+    <div style="text-align:center;padding:12px;background:rgba(255,255,255,.03);border-radius:8px">
+      <div style="font-family:var(--mono);font-size:1.4rem;font-weight:700;color:var(--gold)" data-i18n="s8_val_first">~70 с</div>
+      <div style="font-size:.72rem;color:var(--gray-dim)" data-i18n="s8_first_hit">Первый удар только на 1:10</div>
+    </div>
+    <div style="text-align:center;padding:12px;background:rgba(255,255,255,.03);border-radius:8px">
+      <div style="font-family:var(--mono);font-size:1.4rem;font-weight:700;color:var(--purple-light)" data-i18n="s8_clusters">3 кластера</div>
+      <div style="font-size:.72rem;color:var(--gray-dim)" data-i18n="s8_activity">Активность: 1:10-2:35, 3:22-3:57, 4:28-5:42</div>
+    </div>
+    <div style="text-align:center;padding:12px;background:rgba(255,255,255,.03);border-radius:8px">
+      <div style="font-family:var(--mono);font-size:1.4rem;font-weight:700;color:var(--red)" data-i18n="s8_val_pauses">~160 с</div>
+      <div style="font-size:.72rem;color:var(--gray-dim)" data-i18n="s8_pause_total">Суммарное время пауз (44% видео!)</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 9: HIP DROP PROFILE -->
+<!-- ============================================================ -->
+<section id="s9">
+<div class="card">
+  <h2 data-i18n-html="s9_title"><span class="section-num">8</span> Hip Drop Profile &mdash; Глубина снижения бёдер</h2>
+  <p style="margin-bottom:16px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s9_desc">Каждый столбик показывает hip_drop для удара. Выше столбик = глубже опускание центра тяжести (лучше). Красная линия: средний уровень.</p>
+
+  <div class="waterfall">
+    <!-- Max hip_drop=0.268, scale to 200px height. Factor: 200/0.268 = 746 -->
+    <!-- 1: 0.1538 => 114.8px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:114.8px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#1 Vol BH: 0.154</span></div>
+      <span class="wf-label">1</span>
+    </div>
+    <!-- 2: 0.1677 => 125.1px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:125.1px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#2 Vol BH: 0.168</span></div>
+      <span class="wf-label">2</span>
+    </div>
+    <!-- 3: 0.203 => 151.4px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:151.4px;background:linear-gradient(180deg,var(--red),#c0392b)"><span class="wf-tip">#3 Overhead: 0.203</span></div>
+      <span class="wf-label">3</span>
+    </div>
+    <!-- 4: 0.2465 => 183.9px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:183.9px;background:linear-gradient(180deg,var(--gold),var(--gold-dark))"><span class="wf-tip">#4 Grd BH: 0.247</span></div>
+      <span class="wf-label">4</span>
+    </div>
+    <!-- 5: 0.1923 => 143.4px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:143.4px;background:linear-gradient(180deg,var(--green),#00a885)"><span class="wf-tip">#5 Vol FH: 0.192</span></div>
+      <span class="wf-label">5</span>
+    </div>
+    <!-- 6: 0.1764 => 131.6px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:131.6px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#6 Vol BH: 0.176</span></div>
+      <span class="wf-label">6</span>
+    </div>
+    <!-- 7: 0.117 => 87.3px (LOWEST) -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:87.3px;background:linear-gradient(180deg,var(--red),#c0392b)"><span class="wf-tip">#7 Vol BH: 0.117 (MIN)</span></div>
+      <span class="wf-label">7</span>
+    </div>
+    <!-- 8: 0.1604 => 119.7px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:119.7px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#8 Vol BH: 0.160</span></div>
+      <span class="wf-label">8</span>
+    </div>
+    <!-- 9: 0.1604 => 119.7px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:119.7px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#9 Vol BH: 0.160</span></div>
+      <span class="wf-label">9</span>
+    </div>
+    <!-- 10: 0.268 => 200px (MAX) -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:200px;background:linear-gradient(180deg,var(--green),#00a885)"><span class="wf-tip">#10 Vol BH: 0.268 (MAX)</span></div>
+      <span class="wf-label">10</span>
+    </div>
+    <!-- 11: 0.1582 => 118px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:118px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#11 Vol BH: 0.158</span></div>
+      <span class="wf-label">11</span>
+    </div>
+    <!-- 12: 0.2671 => 199.3px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:199.3px;background:linear-gradient(180deg,var(--green),#00a885)"><span class="wf-tip">#12 Vol BH: 0.267</span></div>
+      <span class="wf-label">12</span>
+    </div>
+    <!-- 13: 0.2069 => 154.3px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:154.3px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#13 Vol BH: 0.207</span></div>
+      <span class="wf-label">13</span>
+    </div>
+    <!-- 14: 0.1722 => 128.5px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:128.5px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#14 Vol BH: 0.172</span></div>
+      <span class="wf-label">14</span>
+    </div>
+    <!-- 15: 0.1494 => 111.5px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:111.5px;background:linear-gradient(180deg,var(--gold),var(--gold-dark))"><span class="wf-tip">#15 Grd BH: 0.149</span></div>
+      <span class="wf-label">15</span>
+    </div>
+    <!-- 16: 0.2191 => 163.4px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:163.4px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#16 Vol BH: 0.219</span></div>
+      <span class="wf-label">16</span>
+    </div>
+    <!-- 17: 0.2304 => 171.8px -->
+    <div class="wf-bar-wrap">
+      <div class="wf-bar" style="height:171.8px;background:linear-gradient(180deg,var(--purple),var(--purple-dark))"><span class="wf-tip">#17 Vol BH: 0.230</span></div>
+      <span class="wf-label">17</span>
+    </div>
+  </div>
+
+  <!-- Average line indicator -->
+  <div style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.78rem;color:var(--gray-dim)" data-i18n-html="s9_avg">
+    <span style="display:inline-block;width:20px;height:2px;background:var(--gold)"></span> Средний hip_drop: <span style="font-family:var(--mono);color:var(--gold)">0.193</span>
+    <span style="margin-left:16px">MIN: <span style="font-family:var(--mono);color:var(--red)">0.117</span> (#7)</span>
+    <span style="margin-left:16px">MAX: <span style="font-family:var(--mono);color:var(--green)">0.268</span> (#10)</span>
+  </div>
+
+  <p style="margin-top:14px;font-size:.82rem;color:var(--gray-dim);line-height:1.6" data-i18n-html="s9_pattern">
+    <strong style="color:var(--gold)">Паттерн:</strong> Удары #10 и #12 показывают наибольшее опускание бёдер &mdash; игрок физически &laquo;включился&raquo;. Удар #7 &mdash; самый &laquo;ленивый&raquo;: минимальное движение при воллее, что коррелирует с высокой стойкой (161.4&deg;).
+  </p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 10: CONTACT QUALITY REPORT -->
+<!-- ============================================================ -->
+<section id="s10">
+<div class="card">
+  <h2 data-i18n-html="s10_title"><span class="section-num">9</span> Contact Quality Report &mdash; Качество контакта</h2>
+  <p style="margin-bottom:20px;font-size:.84rem;color:var(--gray-dim)" data-i18n-html="s10_desc">В диапазоне Video 01 зафиксирован <strong>1 контакт мяча с ракеткой</strong>. Анализ расстояния мяч-запястье и высоты контакта.</p>
+
+  <div class="contact-visual">
+    <!-- Ball-wrist diagram -->
+    <svg viewBox="0 0 260 200" width="260" height="200" xmlns="http://www.w3.org/2000/svg">
+      <!-- court context -->
+      <rect x="20" y="140" width="220" height="50" rx="4" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.06)"/>
+      <text x="130" y="170" text-anchor="middle" fill="#636e72" font-size="9">Court surface</text>
+
+      <!-- wrist position -->
+      <circle cx="120" cy="60" r="10" fill="none" stroke="var(--purple)" stroke-width="2"/>
+      <text x="120" y="64" text-anchor="middle" fill="var(--purple)" font-size="8" font-weight="700">W</text>
+      <text x="120" y="44" text-anchor="middle" fill="#636e72" font-size="8">(674, 105)</text>
+
+      <!-- ball position -->
+      <circle cx="125" cy="115" r="10" fill="none" stroke="var(--gold)" stroke-width="2"/>
+      <circle cx="125" cy="115" r="4" fill="var(--gold)"/>
+      <text x="125" y="135" text-anchor="middle" fill="#636e72" font-size="8">(684, 173)</text>
+
+      <!-- distance line -->
+      <line x1="120" y1="70" x2="125" y2="105" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="145" y="90" fill="var(--red)" font-size="10" font-weight="700">68.7 px</text>
+
+      <!-- contact height indicator -->
+      <line x1="200" y1="60" x2="200" y2="140" stroke="rgba(255,255,255,.1)" stroke-width="1"/>
+      <line x1="195" y1="115" x2="205" y2="115" stroke="var(--gold)" stroke-width="2"/>
+      <text x="215" y="118" fill="var(--gold)" font-size="8">0.24</text>
+      <text x="215" y="75" fill="#636e72" font-size="7">High</text>
+      <text x="215" y="138" fill="#636e72" font-size="7">Low</text>
+    </svg>
+
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="contact-metric">
+        <div class="cm-val" style="color:var(--red)">68.7<span style="font-size:1rem"> px</span></div>
+        <div class="cm-label" data-i18n="s10_dist">Расстояние мяч&ndash;запястье</div>
+      </div>
+      <div class="contact-metric">
+        <div class="cm-val" style="color:var(--gold)">0.24</div>
+        <div class="cm-label" data-i18n="s10_height">Высота контакта (norm)</div>
+      </div>
+      <div class="contact-metric">
+        <div class="cm-val" style="color:var(--purple-light)" data-i18n-html="s10_time_val">36.4<span style="font-size:1rem"> с</span></div>
+        <div class="cm-label" data-i18n="s10_time">Время в видео</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:rgba(255,107,107,.06);border:1px solid rgba(255,107,107,.15);border-radius:10px;padding:16px;margin-top:16px">
+    <h3 style="color:var(--red);font-size:.9rem;margin-bottom:8px" data-i18n="s10_verdict">Оценка: Далёкий контакт</h3>
+    <p style="font-size:.84rem;color:var(--gray);line-height:1.6" data-i18n-html="s10_analysis">
+      Расстояние <strong>68.7 пикселей</strong> между мячом и запястьем &mdash; это значительный зазор. В идеале контакт должен происходить на расстоянии длины ракетки (~50&ndash;55px в масштабе кадра). Здесь мяч &laquo;ниже и дальше&raquo; точки комфортного контакта.
+      <br><br>
+      <strong style="color:var(--gold)">Высота 0.24</strong> означает контакт в нижней четверти зоны досягаемости &mdash; игрок не успел присесть и был вынужден тянуться к мячу, не опуская центр тяжести. Это подтверждает проблему высокой стойки (161.4&deg;).
+    </p>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 11: COACH'S TECHNICAL BREAKDOWN -->
+<!-- ============================================================ -->
+<section id="s11">
+<div class="card">
+  <h2 data-i18n-html="s11_title"><span class="section-num">10</span> Coach's Technical Breakdown &mdash; 5 ключевых ошибок</h2>
+  <p style="margin-bottom:20px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s11_desc">Экспертный анализ: Amateur-intermediate уровень. Главная проблема &mdash; не локоть 179&deg;, а разрыв в готовности с партнёром.</p>
+
+  <ul class="error-list">
+    <li class="error-item">
+      <span class="error-ts">00:07</span>
+      <span class="error-sev sev-critical">Critical</span>
+      <div class="error-desc" data-i18n-html="s11_err1">
+        <strong>Пассивная стойка при мяче у соперника</strong><br>
+        <span style="color:var(--gray-dim)">Игрок стоит прямо, ракетка у бедра, пока мяч на стороне соперника. Нет split-step, нет подготовки. Это &laquo;наблюдение&raquo;, а не &laquo;игра&raquo;. Партнёр в это время уже в боевой стойке.</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <span class="error-ts">01:43</span>
+      <span class="error-sev sev-critical">Critical</span>
+      <div class="error-desc" data-i18n-html="s11_err2">
+        <strong>Контраст с партнёром: вы стоите &mdash; он играет</strong><br>
+        <span style="color:var(--gray-dim)">Яркий кадр: партнёр (оливковая рубашка) в низкой боевой стойке с согнутыми коленями. Вы &mdash; выпрямлены, ракетка опущена. Разница в готовности видна невооружённым глазом. Это создаёт &laquo;дыру&raquo; в защите пары.</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <span class="error-ts">02:24</span>
+      <span class="error-sev sev-high">High</span>
+      <div class="error-desc" data-i18n-html="s11_err3">
+        <strong>Длинный замах / выпрямленный локоть (179.4&deg;)</strong><br>
+        <span style="color:var(--gray-dim)">Макс. разгибание локтя 179.4&deg; = фактически прямая рука. Для воллея нужен компактный удар с согнутым локтем (~90&ndash;120&deg;). Длинный замах приводит к потере контроля и тайминга.</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <span class="error-ts">04:19</span>
+      <span class="error-sev sev-high">High</span>
+      <div class="error-desc" data-i18n-html="s11_err4">
+        <strong>Поздний низкий форхенд</strong><br>
+        <span style="color:var(--gray-dim)">Мяч уже пролетел комфортную зону контакта. Игрок тянется вниз с прямыми ногами вместо того, чтобы заранее присесть и встретить мяч на удобной высоте. Результат: контакт в зоне 0.24 (нижняя четверть).</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <span class="error-ts">05:39</span>
+      <span class="error-sev sev-critical">Critical</span>
+      <div class="error-desc" data-i18n-html="s11_err5">
+        <strong>Нет подготовки на живом мяче &mdash; замах начинается ПОСЛЕ пересечения сетки</strong><br>
+        <span style="color:var(--gray-dim)">Ракетка начинает движение только когда мяч уже в вашей половине. При скорости мяча ~60 км/ч это означает ~300ms на реакцию вместо ~600ms с ранней подготовкой. Это корневая причина &laquo;бэкхенд-щита&raquo; &mdash; нет времени на выбор удара.</span>
+      </div>
+    </li>
+  </ul>
+
+  <div style="background:rgba(108,92,231,.08);border:1px solid rgba(108,92,231,.2);border-radius:10px;padding:16px;margin-top:20px">
+    <h3 style="color:var(--purple-light);font-size:.9rem;margin-bottom:8px" data-i18n="s11_unique_title">Уникальные наблюдения для Video 01</h3>
+    <ul style="list-style:none;font-size:.84rem;color:var(--gray);line-height:1.8">
+      <li style="padding-left:16px;position:relative" data-i18n-html="s11_obs1"><span style="position:absolute;left:0;color:var(--gold)">&#9670;</span> Самая высокая стойка из 3-х клипов: ~161.4&deg; колени</li>
+      <li style="padding-left:16px;position:relative" data-i18n-html="s11_obs2"><span style="position:absolute;left:0;color:var(--gold)">&#9670;</span> Абсолютный НОЛЬ ранней подготовки ракетки (0.0 vs 0.02 в других)</li>
+      <li style="padding-left:16px;position:relative" data-i18n-html="s11_obs3"><span style="position:absolute;left:0;color:var(--gold)">&#9670;</span> Длинная сессия ~6:06 с множеством пауз; паттерн &laquo;партнёр играет &mdash; вы наблюдаете&raquo;</li>
+      <li style="padding-left:16px;position:relative" data-i18n-html="s11_obs4"><span style="position:absolute;left:0;color:var(--gold)">&#9670;</span> 76% ударов &mdash; бэкхенд воллей: не стиль, а вынужденная реакция без подготовки</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SECTION 12: IMPROVEMENT ROADMAP -->
+<!-- ============================================================ -->
+<section id="s12">
+<div class="card">
+  <h2 data-i18n-html="s12_title"><span class="section-num">11</span> Improvement Roadmap &mdash; Путь к улучшению</h2>
+  <p style="margin-bottom:24px;font-size:.84rem;color:var(--gray-dim)" data-i18n="s12_desc">Рекомендации выстроены в порядке приоритета: от базовых проблем готовности к тонкой технике. Начните сверху &mdash; каждый следующий шаг строится на предыдущем.</p>
+
+  <div class="roadmap">
+    <!-- Phase 1 -->
+    <div class="rm-step">
+      <div class="rm-title" data-i18n="s12_step1_title">1. Базовая готовность: Split-step + низкая стойка</div>
+      <div class="rm-desc" data-i18n-html="s12_step1_desc">
+        Перед КАЖДЫМ ударом соперника выполнять split-step (прыжок на носках) с опусканием центра тяжести. Целевой угол колен: &le;140&deg; (сейчас 161&deg;). Ракетка на уровне груди, а не у бедра.
+        <br><strong>Упражнение:</strong> Тренер бьёт 20 мячей подряд &mdash; после каждого мяча игрок возвращается в низкую стойку с ракеткой наверху. Камера фиксирует, повтор.
+      </div>
+      <span class="rm-tag now" data-i18n="s12_tag_now1">Сейчас &mdash; Priority #1</span>
+    </div>
+
+    <div class="rm-step">
+      <div class="rm-title" data-i18n="s12_step2_title">2. Ранняя подготовка ракетки</div>
+      <div class="rm-desc" data-i18n-html="s12_step2_desc">
+        Поднимать ракетку в момент, когда мяч покидает ракетку соперника, а не когда мяч пересекает сетку. Это добавит ~300ms к вашему времени реакции.
+        <br><strong>Упражнение:</strong> &laquo;Зеркало&raquo; &mdash; работа с партнёром: партнёр бьёт, вы поднимаете ракетку в момент его контакта. Без удара. 50 повторений.
+      </div>
+      <span class="rm-tag now" data-i18n="s12_tag_now2">Сейчас &mdash; Priority #2</span>
+    </div>
+
+    <div class="rm-step">
+      <div class="rm-title" data-i18n="s12_step3_title">3. Форхенд-сторона: преодоление зависимости</div>
+      <div class="rm-desc" data-i18n-html="s12_step3_desc">
+        76% ударов бэкхендом &mdash; это не стиль, а отсутствие подготовки для форхенда. С ранней подготовкой появится время на разворот для правой стороны.
+        <br><strong>Упражнение:</strong> Серия по 10 мячей только в форхенд-зону. Фокус не на силе, а на тайминге разворота корпуса.
+      </div>
+      <span class="rm-tag next" data-i18n="s12_tag_next1">Следующий этап</span>
+    </div>
+
+    <div class="rm-step">
+      <div class="rm-title" data-i18n="s12_step4_title">4. Компактный воллей: сгибание локтя</div>
+      <div class="rm-desc" data-i18n-html="s12_step4_desc">
+        Сократить замах при воллее. Локоть ~90&ndash;120&deg;, движение от плеча, а не от локтя. Контакт перед корпусом, не сбоку.
+        <br><strong>Упражнение:</strong> Воллей у стенки с теннисным мячом на расстоянии 2 метров. Нет места для замаха = вынужденный компактный удар.
+      </div>
+      <span class="rm-tag next" data-i18n="s12_tag_next2">Следующий этап</span>
+    </div>
+
+    <div class="rm-step">
+      <div class="rm-title" data-i18n="s12_step5_title">5. Активность между ударами</div>
+      <div class="rm-desc" data-i18n-html="s12_step5_desc">
+        44% видео &mdash; паузы, где игрок &laquo;наблюдает&raquo;. Между розыгрышами: мелкие шаги на месте, ракетка наверху, лёгкое покачивание. Тело должно быть &laquo;включено&raquo; всегда.
+        <br><strong>Упражнение:</strong> Snakeboard drill &mdash; партнёр кидает мячи случайно влево-вправо, каждые 3 секунды. Нет перерывов.
+      </div>
+      <span class="rm-tag later" data-i18n="s12_tag_later1">Продвинутый этап</span>
+    </div>
+
+    <div class="rm-step">
+      <div class="rm-title" data-i18n="s12_step6_title">6. Синхронизация с партнёром</div>
+      <div class="rm-desc" data-i18n-html="s12_step6_desc">
+        Работа над одновременной готовностью пары. Оба игрока должны быть в низкой стойке и с поднятыми ракетками одновременно. Сейчас партнёр готов &mdash; вы нет.
+        <br><strong>Упражнение:</strong> &laquo;Двойное зеркало&raquo; &mdash; тренер наблюдает сбоку, корректирует асинхронность стоек между партнёрами.
+      </div>
+      <span class="rm-tag later" data-i18n="s12_tag_later2">Продвинутый этап</span>
+    </div>
+  </div>
+</div>
+</section>
+
+</div><!-- /container -->
+
+<!-- FOOTER -->
+<footer class="footer">
+  <p>Stroke DNA Profiler &mdash; Video 01 Analysis &mdash; INTERPADEL</p>
+  <p style="margin-top:4px">Padel AI Coach &bull; Pose: 828 frames &bull; Strokes: 17 &bull; Duration: 365.7s &bull; Tracking: 68%</p>
+  <p style="margin-top:8px;font-size:.7rem;color:var(--gray-dim)" data-i18n="footer_gen">Generated with inline SVG/CSS &mdash; No external dependencies</p>
+</footer>
+
+<script>
+(function(){
+  var T={
+    ru:{
+      back_link:'\u2190 Master Dashboard',
+      hero_subtitle:'Генетический анализ техники ударов \u2014 расшифровка каждого движения',
+      meta_file:'Файл',
+      meta_duration:'Длительность',
+      meta_strokes:'Удары',
+      meta_level:'Уровень',
+      kpi_knee_bend:'Сгибание колен (худшее)',
+      kpi_early_prep:'Ранняя подготовка ракетки',
+      kpi_bent_knee_frames:'Кадры с согнутыми коленями',
+      kpi_pose_frames:'Кадров позы проанализировано',
+      kpi_max_elbow:'Макс. разгибание локтя',
+      s2_title:'<span class="section-num">1</span> Stroke DNA Helix \u2014 Последовательность 17 ударов',
+      s2_desc:'Каждый узел \u2014 один удар. Верхняя спираль: тип удара. Нижняя спираль: скорость запястья. Соединения показывают парные характеристики каждого удара.',
+      s3_title:'<span class="section-num">2</span> Stroke Dominance Radar \u2014 Распределение ударов',
+      s3_imbalance:'<strong style="color:var(--red)">Критический дисбаланс:</strong> 76% всех ударов \u2014 бэкхенд воллей. Игрок избегает форхенд-сторону и редко бьёт с отскока. Это не \u201cпредпочтение\u201d \u2014 это ограничение.',
+      s4_title:'<span class="section-num">3</span> Wrist Velocity Heatmap \u2014 Скорость запястья по ударам',
+      s4_desc:'Каждая ячейка = 1 удар (хронологически). Чем горячее цвет, тем выше скорость запястья. Диапазон: 0.176\u20130.311.',
+      s4_observation:'<strong style="color:var(--gold)">Наблюдение:</strong> Средняя скорость запястья ~0.203 \u2014 ниже, чем в video_00. Два \u00abгорячих\u00bb удара (#3 overhead и #5 forehand volley) резко выделяются на фоне остальных. Монотонная бэкхенд-стена: почти все удары в узком коридоре 0.176\u20130.198.',
+      s5_title:'<span class="section-num">4</span> Reference Similarity Ranking \u2014 DTW к эталону',
+      s5_desc:'Только 2 удара имеют DTW-данные (с достаточной уверенностью классификатора). Остальные 15 ударов не прошли порог уверенности \u2014 что само по себе является диагностическим сигналом.',
+      s5_dtw_hits:'Удары с DTW-данными',
+      s5_tip_best:'DTW distance: 11.525 \u2014 Лучший из двух. Forehand volley ближе к эталону, но 42.6% \u2014 всё ещё далеко от идеала.',
+      s5_tip_worst:'DTW distance: 11.870 \u2014 Худший из двух. Overhead далёк от эталонного движения.',
+      s5_diag_title:'Диагностика: 15 ударов без DTW',
+      s5_diag_body:'<strong style="color:var(--red)">88% ударов</strong> не получили оценку сходства с эталоном. Это означает, что классификатор не был \u00abуверен\u00bb в типе удара \u2014 движения слишком нестандартны или слабо выражены.<br><br><strong style="color:var(--gold)">Причина:</strong> Бэкхенд-воллей выполняется практически без подготовки (0% early prep), с минимальным замахом. Для CV-модели такие движения выглядят как \u00abшум\u00bb, а не как удар.',
+      s5_all17:'Все 17 ударов \u2014 wrist velocity (как proxy качества)',
+      s6_title:'<span class="section-num">5</span> Partner Readiness Comparison \u2014 Контраст готовности',
+      s6_desc:'Сравнение стойки игрока (синяя рубашка) с партнёром (оливковая рубашка). Ключевой момент: 01:43 \u2014 вы стоите высоко, партнёр в низкой боевой стойке.',
+      s6_you:'Вы (синяя рубашка)',
+      s6_you_sub:'Колени почти прямые<br>Ракетка у бедра<br>14% кадров в готовности',
+      s6_partner:'Партнёр (оливковая)',
+      s6_partner_sub:'Колени согнуты<br>Ракетка наготове<br>Низкая боевая стойка',
+      s6_bent_knees:'Кадры с согнутыми коленями',
+      s6_early_prep:'Ранняя подготовка ракетки',
+      s7_title:'<span class="section-num">6</span> Zero Prep Alert \u2014 0% ранней подготовки ракетки',
+      s7_context:'<strong>Что это значит?</strong><br>Ни в одном из 828 проанализированных кадров ракетка не была поднята в позицию готовности ДО начала удара. Каждый удар \u2014 реакция, а не подготовка.<br><br><strong style="color:var(--gold)">Почему это критично?</strong><br>Профессиональные игроки поднимают ракетку на уровень груди, пока мяч у соперника. Это даёт 200\u2013400 мс дополнительного времени на реакцию. При 0% подготовке каждый удар начинается с опозданием \u2014 вынужденный \u00abбэкхенд-щит\u00bb вместо контролируемого удара.',
+      s7_map_label:'Карта 17 ударов: подготовлен ли удар?',
+      s7_legend:'\u00d7 = нет подготовки \u00a0 | \u00a0 Все 17/17 ударов без ранней подготовки',
+      s7_compare:'Сравнение с другими клипами:',
+      s8_title:'<span class="section-num">7</span> Stroke Timing Pattern \u2014 Хронология ударов',
+      s8_desc:'Таймлайн 6:06. Каждая полоса = 1 удар. Обратите внимание на кластеры и \u00abмёртвые зоны\u00bb \u2014 периоды пассивного наблюдения.',
+      s7_prep_1:'Удар 1: НЕТ подготовки',s7_prep_2:'Удар 2: НЕТ подготовки',s7_prep_3:'Удар 3: НЕТ подготовки',s7_prep_4:'Удар 4: НЕТ подготовки',s7_prep_5:'Удар 5: НЕТ подготовки',s7_prep_6:'Удар 6: НЕТ подготовки',s7_prep_7:'Удар 7: НЕТ подготовки',s7_prep_8:'Удар 8: НЕТ подготовки',s7_prep_9:'Удар 9: НЕТ подготовки',s7_prep_10:'Удар 10: НЕТ подготовки',s7_prep_11:'Удар 11: НЕТ подготовки',s7_prep_12:'Удар 12: НЕТ подготовки',s7_prep_13:'Удар 13: НЕТ подготовки',s7_prep_14:'Удар 14: НЕТ подготовки',s7_prep_15:'Удар 15: НЕТ подготовки',s7_prep_16:'Удар 16: НЕТ подготовки',s7_prep_17:'Удар 17: НЕТ подготовки',
+      s8_pause1:'Пауза ~70с',
+      s8_pause2:'Пауза ~47с',
+      s8_pause3:'Пауза ~43с',
+      s8_val_first:'~70 с',
+      s8_first_hit:'Первый удар только на 1:10',
+      s8_clusters:'3 кластера',
+      s8_activity:'Активность: 1:10-2:35, 3:22-3:57, 4:28-5:42',
+      s8_val_pauses:'~160 с',
+      s8_pause_total:'Суммарное время пауз (44% видео!)',
+      s9_title:'<span class="section-num">8</span> Hip Drop Profile \u2014 Глубина снижения бёдер',
+      s9_desc:'Каждый столбик показывает hip_drop для удара. Выше столбик = глубже опускание центра тяжести (лучше). Красная линия: средний уровень.',
+      s9_avg:'<span style="display:inline-block;width:20px;height:2px;background:var(--gold)"></span> Средний hip_drop: <span style="font-family:var(--mono);color:var(--gold)">0.193</span><span style="margin-left:16px">MIN: <span style="font-family:var(--mono);color:var(--red)">0.117</span> (#7)</span><span style="margin-left:16px">MAX: <span style="font-family:var(--mono);color:var(--green)">0.268</span> (#10)</span>',
+      s9_pattern:'<strong style="color:var(--gold)">Паттерн:</strong> Удары #10 и #12 показывают наибольшее опускание бёдер \u2014 игрок физически \u00abвключился\u00bb. Удар #7 \u2014 самый \u00abленивый\u00bb: минимальное движение при воллее, что коррелирует с высокой стойкой (161.4\u00b0).',
+      s10_title:'<span class="section-num">9</span> Contact Quality Report \u2014 Качество контакта',
+      s10_desc:'В диапазоне Video 01 зафиксирован <strong>1 контакт мяча с ракеткой</strong>. Анализ расстояния мяч-запястье и высоты контакта.',
+      s10_dist:'Расстояние мяч\u2013запястье',
+      s10_height:'Высота контакта (norm)',
+      s10_time_val:'36.4<span style="font-size:1rem"> с</span>',
+      s10_time:'Время в видео',
+      s10_verdict:'Оценка: Далёкий контакт',
+      s10_analysis:'Расстояние <strong>68.7 пикселей</strong> между мячом и запястьем \u2014 это значительный зазор. В идеале контакт должен происходить на расстоянии длины ракетки (~50\u201355px в масштабе кадра). Здесь мяч \u00abниже и дальше\u00bb точки комфортного контакта.<br><br><strong style="color:var(--gold)">Высота 0.24</strong> означает контакт в нижней четверти зоны досягаемости \u2014 игрок не успел присесть и был вынужден тянуться к мячу, не опуская центр тяжести. Это подтверждает проблему высокой стойки (161.4\u00b0).',
+      s11_title:'<span class="section-num">10</span> Coach\'s Technical Breakdown \u2014 5 ключевых ошибок',
+      s11_desc:'Экспертный анализ: Amateur-intermediate уровень. Главная проблема \u2014 не локоть 179\u00b0, а разрыв в готовности с партнёром.',
+      s11_err1:'<strong>Пассивная стойка при мяче у соперника</strong><br><span style="color:var(--gray-dim)">Игрок стоит прямо, ракетка у бедра, пока мяч на стороне соперника. Нет split-step, нет подготовки. Это \u00abнаблюдение\u00bb, а не \u00abигра\u00bb. Партнёр в это время уже в боевой стойке.</span>',
+      s11_err2:'<strong>Контраст с партнёром: вы стоите \u2014 он играет</strong><br><span style="color:var(--gray-dim)">Яркий кадр: партнёр (оливковая рубашка) в низкой боевой стойке с согнутыми коленями. Вы \u2014 выпрямлены, ракетка опущена. Разница в готовности видна невооружённым глазом. Это создаёт \u00abдыру\u00bb в защите пары.</span>',
+      s11_err3:'<strong>Длинный замах / выпрямленный локоть (179.4\u00b0)</strong><br><span style="color:var(--gray-dim)">Макс. разгибание локтя 179.4\u00b0 = фактически прямая рука. Для воллея нужен компактный удар с согнутым локтем (~90\u2013120\u00b0). Длинный замах приводит к потере контроля и тайминга.</span>',
+      s11_err4:'<strong>Поздний низкий форхенд</strong><br><span style="color:var(--gray-dim)">Мяч уже пролетел комфортную зону контакта. Игрок тянется вниз с прямыми ногами вместо того, чтобы заранее присесть и встретить мяч на удобной высоте. Результат: контакт в зоне 0.24 (нижняя четверть).</span>',
+      s11_err5:'<strong>Нет подготовки на живом мяче \u2014 замах начинается ПОСЛЕ пересечения сетки</strong><br><span style="color:var(--gray-dim)">Ракетка начинает движение только когда мяч уже в вашей половине. При скорости мяча ~60 км/ч это означает ~300ms на реакцию вместо ~600ms с ранней подготовкой. Это корневая причина \u00abбэкхенд-щита\u00bb \u2014 нет времени на выбор удара.</span>',
+      s11_unique_title:'Уникальные наблюдения для Video 01',
+      s11_obs1:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> Самая высокая стойка из 3-х клипов: ~161.4\u00b0 колени',
+      s11_obs2:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> Абсолютный НОЛЬ ранней подготовки ракетки (0.0 vs 0.02 в других)',
+      s11_obs3:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> Длинная сессия ~6:06 с множеством пауз; паттерн \u00abпартнёр играет \u2014 вы наблюдаете\u00bb',
+      s11_obs4:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> 76% ударов \u2014 бэкхенд воллей: не стиль, а вынужденная реакция без подготовки',
+      s12_title:'<span class="section-num">11</span> Improvement Roadmap \u2014 Путь к улучшению',
+      s12_desc:'Рекомендации выстроены в порядке приоритета: от базовых проблем готовности к тонкой технике. Начните сверху \u2014 каждый следующий шаг строится на предыдущем.',
+      s12_step1_title:'1. Базовая готовность: Split-step + низкая стойка',
+      s12_step1_desc:'Перед КАЖДЫМ ударом соперника выполнять split-step (прыжок на носках) с опусканием центра тяжести. Целевой угол колен: \u2264140\u00b0 (сейчас 161\u00b0). Ракетка на уровне груди, а не у бедра.<br><strong>Упражнение:</strong> Тренер бьёт 20 мячей подряд \u2014 после каждого мяча игрок возвращается в низкую стойку с ракеткой наверху. Камера фиксирует, повтор.',
+      s12_tag_now1:'Сейчас \u2014 Priority #1',
+      s12_step2_title:'2. Ранняя подготовка ракетки',
+      s12_step2_desc:'Поднимать ракетку в момент, когда мяч покидает ракетку соперника, а не когда мяч пересекает сетку. Это добавит ~300ms к вашему времени реакции.<br><strong>Упражнение:</strong> \u00abЗеркало\u00bb \u2014 работа с партнёром: партнёр бьёт, вы поднимаете ракетку в момент его контакта. Без удара. 50 повторений.',
+      s12_tag_now2:'Сейчас \u2014 Priority #2',
+      s12_step3_title:'3. Форхенд-сторона: преодоление зависимости',
+      s12_step3_desc:'76% ударов бэкхендом \u2014 это не стиль, а отсутствие подготовки для форхенда. С ранней подготовкой появится время на разворот для правой стороны.<br><strong>Упражнение:</strong> Серия по 10 мячей только в форхенд-зону. Фокус не на силе, а на тайминге разворота корпуса.',
+      s12_tag_next1:'Следующий этап',
+      s12_step4_title:'4. Компактный воллей: сгибание локтя',
+      s12_step4_desc:'Сократить замах при воллее. Локоть ~90\u2013120\u00b0, движение от плеча, а не от локтя. Контакт перед корпусом, не сбоку.<br><strong>Упражнение:</strong> Воллей у стенки с теннисным мячом на расстоянии 2 метров. Нет места для замаха = вынужденный компактный удар.',
+      s12_tag_next2:'Следующий этап',
+      s12_step5_title:'5. Активность между ударами',
+      s12_step5_desc:'44% видео \u2014 паузы, где игрок \u00abнаблюдает\u00bb. Между розыгрышами: мелкие шаги на месте, ракетка наверху, лёгкое покачивание. Тело должно быть \u00abвключено\u00bb всегда.<br><strong>Упражнение:</strong> Snakeboard drill \u2014 партнёр кидает мячи случайно влево-вправо, каждые 3 секунды. Нет перерывов.',
+      s12_tag_later1:'Продвинутый этап',
+      s12_step6_title:'6. Синхронизация с партнёром',
+      s12_step6_desc:'Работа над одновременной готовностью пары. Оба игрока должны быть в низкой стойке и с поднятыми ракетками одновременно. Сейчас партнёр готов \u2014 вы нет.<br><strong>Упражнение:</strong> \u00abДвойное зеркало\u00bb \u2014 тренер наблюдает сбоку, корректирует асинхронность стоек между партнёрами.',
+      s12_tag_later2:'Продвинутый этап',
+      footer_gen:'Generated with inline SVG/CSS \u2014 No external dependencies'
+    },
+    en:{
+      back_link:'\u2190 Master Dashboard',
+      hero_subtitle:'Genetic analysis of stroke technique \u2014 decoding every movement',
+      meta_file:'File',
+      meta_duration:'Duration',
+      meta_strokes:'Strokes',
+      meta_level:'Level',
+      kpi_knee_bend:'Knee bend (worst)',
+      kpi_early_prep:'Early racket preparation',
+      kpi_bent_knee_frames:'Frames with bent knees',
+      kpi_pose_frames:'Pose frames analyzed',
+      kpi_max_elbow:'Max elbow extension',
+      s2_title:'<span class="section-num">1</span> Stroke DNA Helix \u2014 Sequence of 17 strokes',
+      s2_desc:'Each node is one stroke. Top strand: stroke type. Bottom strand: wrist velocity. Connectors show paired characteristics of each stroke.',
+      s3_title:'<span class="section-num">2</span> Stroke Dominance Radar \u2014 Stroke distribution',
+      s3_imbalance:'<strong style="color:var(--red)">Critical imbalance:</strong> 76% of all strokes are backhand volleys. The player avoids the forehand side and rarely hits groundstrokes. This is not a \u201cpreference\u201d \u2014 it\u2019s a limitation.',
+      s4_title:'<span class="section-num">3</span> Wrist Velocity Heatmap \u2014 Wrist speed per stroke',
+      s4_desc:'Each cell = 1 stroke (chronological). The hotter the color, the higher the wrist speed. Range: 0.176\u20130.311.',
+      s4_observation:'<strong style="color:var(--gold)">Observation:</strong> Average wrist speed ~0.203 \u2014 lower than video_00. Two \u201chot\u201d strokes (#3 overhead and #5 forehand volley) stand out sharply. Monotonous backhand wall: almost all strokes in a narrow corridor of 0.176\u20130.198.',
+      s5_title:'<span class="section-num">4</span> Reference Similarity Ranking \u2014 DTW to reference',
+      s5_desc:'Only 2 strokes have DTW data (with sufficient classifier confidence). The remaining 15 strokes did not pass the confidence threshold \u2014 which is itself a diagnostic signal.',
+      s5_dtw_hits:'Strokes with DTW data',
+      s5_tip_best:'DTW distance: 11.525 \u2014 Best of two. Forehand volley is closer to the reference, but 42.6% is still far from ideal.',
+      s5_tip_worst:'DTW distance: 11.870 \u2014 Worst of two. Overhead is far from the reference movement.',
+      s5_diag_title:'Diagnosis: 15 strokes without DTW',
+      s5_diag_body:'<strong style="color:var(--red)">88% of strokes</strong> did not receive a similarity score against the reference. This means the classifier was not \u201cconfident\u201d in the stroke type \u2014 the movements are too non-standard or weakly expressed.<br><br><strong style="color:var(--gold)">Reason:</strong> The backhand volley is executed with virtually no preparation (0% early prep), with minimal backswing. For the CV model, such movements look like \u201cnoise\u201d rather than a stroke.',
+      s5_all17:'All 17 strokes \u2014 wrist velocity (as quality proxy)',
+      s6_title:'<span class="section-num">5</span> Partner Readiness Comparison \u2014 Readiness contrast',
+      s6_desc:'Comparing the player\u2019s stance (blue shirt) with the partner (olive shirt). Key moment: 01:43 \u2014 you stand tall while the partner is in a low athletic stance.',
+      s6_you:'You (blue shirt)',
+      s6_you_sub:'Knees nearly straight<br>Racket at hip<br>14% of frames in ready position',
+      s6_partner:'Partner (olive)',
+      s6_partner_sub:'Knees bent<br>Racket ready<br>Low athletic stance',
+      s6_bent_knees:'Frames with bent knees',
+      s6_early_prep:'Early racket preparation',
+      s7_title:'<span class="section-num">6</span> Zero Prep Alert \u2014 0% early racket preparation',
+      s7_context:'<strong>What does this mean?</strong><br>In none of the 828 analyzed frames was the racket raised to a ready position BEFORE the stroke began. Every stroke is a reaction, not preparation.<br><br><strong style="color:var(--gold)">Why is this critical?</strong><br>Professional players raise the racket to chest level while the ball is on the opponent\u2019s side. This provides 200\u2013400 ms of additional reaction time. With 0% preparation, every stroke starts late \u2014 a forced \u201cbackhand shield\u201d instead of a controlled stroke.',
+      s7_map_label:'Map of 17 strokes: was the stroke prepared?',
+      s7_legend:'\u00d7 = no preparation \u00a0 | \u00a0 All 17/17 strokes without early preparation',
+      s7_compare:'Comparison with other clips:',
+      s8_title:'<span class="section-num">7</span> Stroke Timing Pattern \u2014 Stroke chronology',
+      s8_desc:'Timeline 6:06. Each bar = 1 stroke. Note the clusters and \u201cdead zones\u201d \u2014 periods of passive observation.',
+      s7_prep_1:'Stroke 1: NO prep',s7_prep_2:'Stroke 2: NO prep',s7_prep_3:'Stroke 3: NO prep',s7_prep_4:'Stroke 4: NO prep',s7_prep_5:'Stroke 5: NO prep',s7_prep_6:'Stroke 6: NO prep',s7_prep_7:'Stroke 7: NO prep',s7_prep_8:'Stroke 8: NO prep',s7_prep_9:'Stroke 9: NO prep',s7_prep_10:'Stroke 10: NO prep',s7_prep_11:'Stroke 11: NO prep',s7_prep_12:'Stroke 12: NO prep',s7_prep_13:'Stroke 13: NO prep',s7_prep_14:'Stroke 14: NO prep',s7_prep_15:'Stroke 15: NO prep',s7_prep_16:'Stroke 16: NO prep',s7_prep_17:'Stroke 17: NO prep',
+      s8_pause1:'Pause ~70s',
+      s8_pause2:'Pause ~47s',
+      s8_pause3:'Pause ~43s',
+      s8_val_first:'~70 s',
+      s8_first_hit:'First stroke only at 1:10',
+      s8_clusters:'3 clusters',
+      s8_activity:'Activity: 1:10-2:35, 3:22-3:57, 4:28-5:42',
+      s8_val_pauses:'~160 s',
+      s8_pause_total:'Total pause time (44% of video!)',
+      s9_title:'<span class="section-num">8</span> Hip Drop Profile \u2014 Hip lowering depth',
+      s9_desc:'Each bar shows hip_drop per stroke. Taller bar = deeper center-of-gravity drop (better). Red line: average level.',
+      s9_avg:'<span style="display:inline-block;width:20px;height:2px;background:var(--gold)"></span> Average hip_drop: <span style="font-family:var(--mono);color:var(--gold)">0.193</span><span style="margin-left:16px">MIN: <span style="font-family:var(--mono);color:var(--red)">0.117</span> (#7)</span><span style="margin-left:16px">MAX: <span style="font-family:var(--mono);color:var(--green)">0.268</span> (#10)</span>',
+      s9_pattern:'<strong style="color:var(--gold)">Pattern:</strong> Strokes #10 and #12 show the deepest hip drop \u2014 the player physically \u201cengaged.\u201d Stroke #7 is the \u201claziest\u201d: minimal movement during the volley, correlating with the upright stance (161.4\u00b0).',
+      s10_title:'<span class="section-num">9</span> Contact Quality Report \u2014 Contact quality',
+      s10_desc:'In Video 01, <strong>1 ball-racket contact</strong> was recorded. Analysis of ball-wrist distance and contact height.',
+      s10_dist:'Ball\u2013wrist distance',
+      s10_height:'Contact height (norm)',
+      s10_time_val:'36.4<span style="font-size:1rem"> s</span>',
+      s10_time:'Time in video',
+      s10_verdict:'Assessment: Distant contact',
+      s10_analysis:'The distance of <strong>68.7 pixels</strong> between the ball and wrist is a significant gap. Ideally, contact should occur at racket length (~50\u201355px at frame scale). Here the ball is \u201clower and farther\u201d from the comfort contact point.<br><br><strong style="color:var(--gold)">Height 0.24</strong> means contact in the lower quarter of the reach zone \u2014 the player didn\u2019t squat in time and had to reach for the ball without lowering the center of gravity. This confirms the high stance problem (161.4\u00b0).',
+      s11_title:'<span class="section-num">10</span> Coach\'s Technical Breakdown \u2014 5 key errors',
+      s11_desc:'Expert analysis: Amateur-intermediate level. The main problem is not the 179\u00b0 elbow, but the readiness gap with the partner.',
+      s11_err1:'<strong>Passive stance while the ball is on the opponent\u2019s side</strong><br><span style="color:var(--gray-dim)">Player stands upright, racket at hip, while the ball is on the opponent\u2019s side. No split-step, no preparation. This is \u201cobserving,\u201d not \u201cplaying.\u201d The partner is already in an athletic stance.</span>',
+      s11_err2:'<strong>Contrast with partner: you stand \u2014 he plays</strong><br><span style="color:var(--gray-dim)">Clear frame: partner (olive shirt) in a low athletic stance with bent knees. You are upright, racket down. The readiness gap is visible to the naked eye. This creates a \u201chole\u201d in the pair\u2019s defense.</span>',
+      s11_err3:'<strong>Long backswing / extended elbow (179.4\u00b0)</strong><br><span style="color:var(--gray-dim)">Max elbow extension 179.4\u00b0 = essentially a straight arm. A volley requires a compact stroke with a bent elbow (~90\u2013120\u00b0). A long backswing leads to loss of control and timing.</span>',
+      s11_err4:'<strong>Late low forehand</strong><br><span style="color:var(--gray-dim)">The ball has already passed the comfortable contact zone. The player reaches down with straight legs instead of squatting early to meet the ball at a comfortable height. Result: contact in the 0.24 zone (lower quarter).</span>',
+      s11_err5:'<strong>No preparation on a live ball \u2014 backswing starts AFTER the ball crosses the net</strong><br><span style="color:var(--gray-dim)">The racket only begins moving when the ball is already on your side. At a ball speed of ~60 km/h, this means ~300ms reaction time instead of ~600ms with early preparation. This is the root cause of the \u201cbackhand shield\u201d \u2014 no time to choose a stroke.</span>',
+      s11_unique_title:'Unique observations for Video 01',
+      s11_obs1:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> Tallest stance of 3 clips: ~161.4\u00b0 knees',
+      s11_obs2:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> Absolute ZERO early racket preparation (0.0 vs 0.02 in others)',
+      s11_obs3:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> Long session ~6:06 with many pauses; \u201cpartner plays \u2014 you watch\u201d pattern',
+      s11_obs4:'<span style="position:absolute;left:0;color:var(--gold)">\u25c6</span> 76% of strokes are backhand volleys: not a style, but a forced reaction without preparation',
+      s12_title:'<span class="section-num">11</span> Improvement Roadmap \u2014 Path to improvement',
+      s12_desc:'Recommendations are ordered by priority: from basic readiness issues to fine technique. Start from the top \u2014 each next step builds on the previous one.',
+      s12_step1_title:'1. Basic readiness: Split-step + low stance',
+      s12_step1_desc:'Before EVERY opponent\u2019s stroke, perform a split-step (hop on toes) with center-of-gravity drop. Target knee angle: \u2264140\u00b0 (currently 161\u00b0). Racket at chest level, not at the hip.<br><strong>Drill:</strong> Coach hits 20 balls in a row \u2014 after each ball, the player returns to a low stance with the racket up. Camera records, repeat.',
+      s12_tag_now1:'Now \u2014 Priority #1',
+      s12_step2_title:'2. Early racket preparation',
+      s12_step2_desc:'Raise the racket the moment the ball leaves the opponent\u2019s racket, not when the ball crosses the net. This adds ~300ms to your reaction time.<br><strong>Drill:</strong> \u201cMirror\u201d \u2014 work with a partner: partner hits, you raise the racket at the moment of their contact. No hitting. 50 repetitions.',
+      s12_tag_now2:'Now \u2014 Priority #2',
+      s12_step3_title:'3. Forehand side: overcoming dependency',
+      s12_step3_desc:'76% of strokes are backhand \u2014 this is not style, but a lack of preparation for the forehand. With early preparation, there will be time to turn for the right side.<br><strong>Drill:</strong> Series of 10 balls to the forehand zone only. Focus not on power, but on body turn timing.',
+      s12_tag_next1:'Next phase',
+      s12_step4_title:'4. Compact volley: elbow bend',
+      s12_step4_desc:'Shorten the volley backswing. Elbow ~90\u2013120\u00b0, movement from the shoulder, not from the elbow. Contact in front of the body, not to the side.<br><strong>Drill:</strong> Wall volley with a tennis ball at 2 meters distance. No room for backswing = forced compact stroke.',
+      s12_tag_next2:'Next phase',
+      s12_step5_title:'5. Activity between strokes',
+      s12_step5_desc:'44% of the video is pauses where the player \u201cobserves.\u201d Between rallies: small steps in place, racket up, gentle rocking. The body should always be \u201con.\u201d<br><strong>Drill:</strong> Snakeboard drill \u2014 partner tosses balls randomly left-right every 3 seconds. No breaks.',
+      s12_tag_later1:'Advanced phase',
+      s12_step6_title:'6. Partner synchronization',
+      s12_step6_desc:'Work on simultaneous pair readiness. Both players should be in a low stance with rackets raised at the same time. Currently, the partner is ready \u2014 you are not.<br><strong>Drill:</strong> \u201cDouble mirror\u201d \u2014 coach observes from the side, corrects stance asynchrony between partners.',
+      s12_tag_later2:'Advanced phase',
+      footer_gen:'Generated with inline SVG/CSS \u2014 No external dependencies'
+    }
+  };
+
+  var currentLang='ru';
+
+  function setLang(lang){
+    currentLang=lang;
+    var dict=T[lang];if(!dict)return;
+
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var key=el.getAttribute('data-i18n');
+      if(dict[key]!=null) el.textContent=dict[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el){
+      var key=el.getAttribute('data-i18n-html');
+      if(dict[key]!=null) el.innerHTML=dict[key];
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(function(el){
+      var key=el.getAttribute('data-i18n-title');
+      if(dict[key]!=null) el.title=dict[key];
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(function(b){
+      b.classList.toggle('active',b.textContent===lang.toUpperCase());
+    });
+    document.documentElement.lang=lang;
+  }
+
+  window.setLang=setLang;
+})();
+</script>
+
+</body>
+</html>

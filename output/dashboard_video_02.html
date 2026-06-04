@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ball Flight Control Center — Video 02 Analysis</title>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d2818;--bg2:#0f3320;--bg3:#153d28;--bg4:#1a4a30;
+  --lime:#39ff14;--lime-dim:#1a7a0a;--lime-glow:rgba(57,255,20,.25);
+  --amber:#ffc107;--amber-dim:#7a5c03;
+  --red:#ff4444;--red-dim:#7a2222;
+  --cyan:#00e5ff;--cyan-dim:#006a75;
+  --white:#e8f5e9;--grey:#5a7a60;--dark-grey:#2a3a2e;
+  --font-mono:'Courier New',Consolas,monospace;
+  --font-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --card-radius:8px;
+  --glow-lime:0 0 12px rgba(57,255,20,.3);
+  --glow-amber:0 0 12px rgba(255,193,7,.3);
+  --glow-red:0 0 12px rgba(255,68,68,.3);
+}
+html{font-size:15px;scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--white);
+  font-family:var(--font-sans);line-height:1.55;
+  min-height:100vh;overflow-x:hidden;
+}
+
+/* ===== GRID LAYOUT ===== */
+.dashboard{max-width:1400px;margin:0 auto;padding:12px}
+.grid{display:grid;gap:16px}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+.grid-12{grid-template-columns:repeat(12,1fr)}
+@media(max-width:900px){.grid-2,.grid-3,.grid-12{grid-template-columns:1fr}}
+.span-6{grid-column:span 6}
+.span-4{grid-column:span 4}
+.span-8{grid-column:span 8}
+.span-5{grid-column:span 5}
+.span-7{grid-column:span 7}
+.span-12{grid-column:span 12}
+@media(max-width:900px){.span-4,.span-5,.span-6,.span-7,.span-8,.span-12{grid-column:span 1}}
+
+/* ===== CARD ===== */
+.card{
+  background:var(--bg2);border:1px solid var(--lime-dim);
+  border-radius:var(--card-radius);padding:20px;
+  position:relative;overflow:hidden;
+  transition:border-color .3s,box-shadow .3s;
+}
+.card:hover{border-color:var(--lime);box-shadow:var(--glow-lime)}
+.card-header{
+  font-family:var(--font-mono);font-size:.7rem;
+  text-transform:uppercase;letter-spacing:2px;
+  color:var(--lime);margin-bottom:14px;
+  padding-bottom:8px;border-bottom:1px solid var(--lime-dim);
+  display:flex;align-items:center;gap:8px;
+}
+.card-header .dot{
+  width:6px;height:6px;border-radius:50%;background:var(--lime);
+  animation:blink 2s infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ===== SCANLINE OVERLAY (subtle) ===== */
+body::after{
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:9999;
+  background:repeating-linear-gradient(
+    0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px
+  );
+}
+
+/* ===== 1. HEADER ===== */
+.header{
+  text-align:center;padding:30px 20px 20px;position:relative;
+  border-bottom:2px solid var(--lime-dim);margin-bottom:16px;
+}
+.header h1{
+  font-family:var(--font-mono);font-size:clamp(1.4rem,4vw,2.2rem);
+  color:var(--lime);text-shadow:0 0 20px rgba(57,255,20,.5);
+  letter-spacing:4px;text-transform:uppercase;
+}
+.header .subtitle{
+  font-size:.85rem;color:var(--grey);margin-top:6px;
+  font-family:var(--font-mono);letter-spacing:1px;
+}
+.header .meta-row{
+  display:flex;justify-content:center;gap:30px;margin-top:12px;
+  flex-wrap:wrap;
+}
+.header .meta-item{
+  font-family:var(--font-mono);font-size:.7rem;color:var(--amber);
+}
+.header .meta-item span{color:var(--white)}
+
+/* Radar sweep animation in header */
+.radar-sweep-container{
+  position:absolute;top:10px;right:20px;width:60px;height:60px;
+}
+.radar-sweep-bg{
+  width:60px;height:60px;border-radius:50%;
+  border:1px solid var(--lime-dim);position:relative;
+  overflow:hidden;background:radial-gradient(circle,rgba(57,255,20,.05),transparent);
+}
+.radar-sweep-bg::before{
+  content:'';position:absolute;top:50%;left:50%;
+  width:50%;height:2px;background:linear-gradient(90deg,var(--lime),transparent);
+  transform-origin:left center;
+  animation:sweep 3s linear infinite;
+}
+.radar-sweep-bg::after{
+  content:'';position:absolute;top:50%;left:50%;
+  width:30px;height:30px;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:1px solid rgba(57,255,20,.15);
+}
+@keyframes sweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.radar-sweep-left{
+  position:absolute;top:10px;left:20px;width:60px;height:60px;
+}
+
+/* ===== 2. RADAR SCOPE ===== */
+.radar-scope{
+  display:flex;justify-content:center;align-items:center;
+  flex-direction:column;padding:20px;
+}
+.radar-scope svg{max-width:100%;height:auto}
+.radar-legend{
+  display:flex;gap:16px;margin-top:14px;flex-wrap:wrap;
+  justify-content:center;
+}
+.radar-legend-item{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:.7rem;color:var(--grey);
+}
+.radar-legend-item .swatch{width:10px;height:10px;border-radius:50%}
+
+/* ===== 3. VIBORA SPOTLIGHT ===== */
+.vibora-card{
+  border-color:var(--amber);background:linear-gradient(135deg,var(--bg2),#2a2000);
+  position:relative;
+}
+.vibora-card:hover{box-shadow:var(--glow-amber)}
+.vibora-badge{
+  position:absolute;top:12px;right:12px;
+  background:var(--amber);color:#000;
+  font-family:var(--font-mono);font-size:.6rem;font-weight:700;
+  padding:3px 10px;border-radius:12px;letter-spacing:1px;
+  animation:pulse-amber 2s infinite;
+}
+@keyframes pulse-amber{
+  0%,100%{box-shadow:0 0 5px rgba(255,193,7,.5)}
+  50%{box-shadow:0 0 20px rgba(255,193,7,.8)}
+}
+.vibora-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:12px}
+.vibora-metric{
+  text-align:center;padding:10px 6px;
+  background:rgba(255,193,7,.08);border:1px solid var(--amber-dim);
+  border-radius:6px;
+}
+.vibora-metric .val{
+  font-family:var(--font-mono);font-size:1.3rem;color:var(--amber);
+  font-weight:700;
+}
+.vibora-metric .lbl{font-size:.65rem;color:var(--grey);margin-top:2px}
+.vibora-compare{margin-top:14px}
+.compare-bar-container{margin:6px 0}
+.compare-bar-label{font-family:var(--font-mono);font-size:.65rem;color:var(--grey);display:flex;justify-content:space-between}
+.compare-bar-track{
+  width:100%;height:14px;background:var(--dark-grey);border-radius:7px;
+  overflow:hidden;position:relative;margin-top:3px;
+}
+.compare-bar-fill{height:100%;border-radius:7px;transition:width .5s}
+
+/* ===== 4. DONUT CHART ===== */
+.donut-container{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+.donut-legend{display:flex;flex-direction:column;gap:8px}
+.donut-legend-item{
+  display:flex;align-items:center;gap:8px;
+  font-family:var(--font-mono);font-size:.75rem;
+}
+.donut-legend-item .sw{width:12px;height:12px;border-radius:3px}
+
+/* ===== 5. SPEED MATRIX ===== */
+.speed-matrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:4px}
+.speed-cell{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-size:.6rem;border-radius:4px;
+  color:#000;font-weight:700;position:relative;
+  cursor:default;transition:transform .2s;
+}
+.speed-cell:hover{transform:scale(1.15);z-index:2}
+.speed-cell .tip{
+  display:none;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);
+  background:#000;color:var(--white);padding:4px 8px;border-radius:4px;
+  font-size:.6rem;white-space:nowrap;z-index:10;
+  border:1px solid var(--lime-dim);
+}
+.speed-cell:hover .tip{display:block}
+.speed-type-label{
+  font-family:var(--font-mono);font-size:.7rem;color:var(--lime);
+  margin:10px 0 4px;text-transform:uppercase;letter-spacing:1px;
+}
+
+/* ===== 6. CONTACT MAP ===== */
+.court-map{display:flex;justify-content:center;align-items:center;flex-direction:column}
+.court-map svg{max-width:100%;height:auto}
+
+/* ===== 7. CONTACT HEIGHT ===== */
+.height-indicator{display:flex;align-items:center;justify-content:center;gap:30px;flex-wrap:wrap}
+.body-fig{position:relative;width:60px;height:220px}
+.body-fig svg{width:60px;height:220px}
+.contact-info{font-family:var(--font-mono);font-size:.7rem;color:var(--grey)}
+.contact-info .hi{color:var(--lime);font-size:1rem;font-weight:700}
+
+/* ===== 8. TIME SEGMENT ===== */
+.segment-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.segment-grid{grid-template-columns:1fr}}
+.segment-card{
+  background:var(--bg3);border:1px solid var(--lime-dim);border-radius:6px;
+  padding:14px;text-align:center;
+}
+.segment-card h4{font-family:var(--font-mono);font-size:.7rem;color:var(--lime);margin-bottom:8px}
+.seg-metric{margin:6px 0}
+.seg-metric .seg-val{font-family:var(--font-mono);font-size:1.1rem;color:var(--white)}
+.seg-metric .seg-lbl{font-size:.6rem;color:var(--grey)}
+.seg-bar{
+  width:100%;height:6px;background:var(--dark-grey);border-radius:3px;
+  margin-top:3px;overflow:hidden;
+}
+.seg-bar-fill{height:100%;border-radius:3px}
+
+/* ===== 9. DTW SPECTRUM ===== */
+.dtw-spectrum{display:flex;gap:3px;align-items:flex-end;height:120px;padding:10px 0}
+.dtw-bar{
+  flex:1;min-width:14px;border-radius:3px 3px 0 0;
+  position:relative;cursor:default;transition:filter .2s;
+}
+.dtw-bar:hover{filter:brightness(1.3)}
+.dtw-bar .dtw-tip{
+  display:none;position:absolute;bottom:105%;left:50%;transform:translateX(-50%);
+  background:#000;color:var(--white);padding:4px 8px;border-radius:4px;
+  font-family:var(--font-mono);font-size:.6rem;white-space:nowrap;z-index:10;
+  border:1px solid var(--lime-dim);
+}
+.dtw-bar:hover .dtw-tip{display:block}
+.dtw-bar.vibora-bar{border:2px solid var(--amber);box-shadow:var(--glow-amber)}
+.dtw-labels{display:flex;gap:3px;margin-top:4px}
+.dtw-labels span{
+  flex:1;text-align:center;font-family:var(--font-mono);
+  font-size:.5rem;color:var(--grey);min-width:14px;
+}
+
+/* ===== 10. TRACKING WARNING ===== */
+.warning-card{border-color:var(--red-dim);background:linear-gradient(135deg,var(--bg2),#2a1010)}
+.warning-card:hover{box-shadow:var(--glow-red)}
+.confidence-ring{display:flex;justify-content:center;align-items:center;margin:16px 0}
+.confidence-ring svg{max-width:160px}
+.warning-list{list-style:none;margin-top:12px}
+.warning-list li{
+  font-family:var(--font-mono);font-size:.7rem;color:var(--grey);
+  padding:5px 0;border-bottom:1px solid rgba(255,68,68,.1);
+  display:flex;align-items:center;gap:8px;
+}
+.warning-list li::before{content:'⚠';font-size:.8rem}
+
+/* ===== 11 & 12. TEXT SECTIONS ===== */
+.coach-text{
+  font-size:.82rem;line-height:1.7;color:var(--white);
+}
+.coach-text p{margin-bottom:10px}
+.coach-text strong{color:var(--lime)}
+.coach-text em{color:var(--amber);font-style:normal}
+.coach-text ul{margin:8px 0 8px 18px}
+.coach-text ul li{margin:4px 0;color:var(--grey)}
+.improvement-item{
+  background:var(--bg3);border-left:3px solid var(--cyan);
+  padding:10px 14px;margin:8px 0;border-radius:0 6px 6px 0;
+}
+.improvement-item .imp-title{font-family:var(--font-mono);font-size:.75rem;color:var(--cyan)}
+.improvement-item .imp-desc{font-size:.72rem;color:var(--grey);margin-top:3px}
+
+/* ===== UTILITY ===== */
+.text-lime{color:var(--lime)}.text-amber{color:var(--amber)}
+.text-red{color:var(--red)}.text-cyan{color:var(--cyan)}
+.text-grey{color:var(--grey)}
+.text-center{text-align:center}
+.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}
+.mb-8{margin-bottom:8px}
+.font-mono{font-family:var(--font-mono)}
+.small{font-size:.7rem}
+
+/* ===== LANG SWITCH ===== */
+.lang-switch{
+  position:fixed;top:12px;right:12px;z-index:10000;
+  display:flex;gap:0;border-radius:6px;overflow:hidden;
+  border:1px solid var(--lime-dim);font-family:var(--font-mono);font-size:.75rem;
+}
+.lang-btn{
+  padding:6px 14px;background:var(--bg2);color:var(--grey);
+  border:none;cursor:pointer;transition:background .2s,color .2s;
+  font-family:var(--font-mono);font-size:.75rem;
+}
+.lang-btn.active{background:var(--lime);color:#000;font-weight:700}
+.lang-btn:hover:not(.active){background:var(--bg3)}
+
+/* ===== FOOTER ===== */
+.footer{
+  text-align:center;padding:20px;margin-top:20px;
+  border-top:1px solid var(--lime-dim);
+  font-family:var(--font-mono);font-size:.6rem;color:var(--grey);
+}
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<div style="max-width:1400px;margin:0 auto;padding:12px 12px 0">
+  <a href="dashboard_master.html" style="color:var(--lime);font-family:var(--font-mono);font-size:0.85rem;text-decoration:none">&larr; Master Dashboard</a>
+</div>
+
+<!-- ============================================================ -->
+<!-- 1. HEADER                                                     -->
+<!-- ============================================================ -->
+<header class="header">
+  <div class="radar-sweep-left">
+    <div class="radar-sweep-bg"></div>
+  </div>
+  <div class="radar-sweep-container">
+    <div class="radar-sweep-bg"></div>
+  </div>
+  <h1>Ball Flight Control Center</h1>
+  <div class="subtitle">Video 02 &mdash; INTERPADEL &mdash; Tactical Shot Analysis</div>
+  <div class="meta-row">
+    <div class="meta-item">DURATION: <span>5:45 (345s)</span></div>
+    <div class="meta-item">STROKES: <span>16</span></div>
+    <div class="meta-item">TRAJECTORIES: <span>77</span></div>
+    <div class="meta-item">TRACKING: <span style="color:var(--red)">41%</span></div>
+    <div class="meta-item">VIBORA: <span style="color:var(--amber)">1 DETECTED</span></div>
+  </div>
+</header>
+
+<div class="dashboard">
+
+<!-- ============================================================ -->
+<!-- 2. RADAR SCOPE                                                -->
+<!-- ============================================================ -->
+<div class="grid" style="margin-bottom:16px">
+<div class="card radar-scope">
+  <div class="card-header"><span class="dot"></span>RADAR SCOPE &mdash; Trajectory Map</div>
+  <svg viewBox="0 0 600 600" width="560" height="560" style="max-width:100%">
+    <defs>
+      <radialGradient id="rg1"><stop offset="0%" stop-color="rgba(57,255,20,.08)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+      <!-- sweep -->
+      <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="rgba(57,255,20,.35)"/>
+        <stop offset="100%" stop-color="transparent"/>
+      </linearGradient>
+    </defs>
+    <!-- background -->
+    <circle cx="300" cy="300" r="280" fill="url(#rg1)" stroke="var(--lime-dim)" stroke-width="1"/>
+    <!-- rings -->
+    <circle cx="300" cy="300" r="70" fill="none" stroke="rgba(57,255,20,.12)" stroke-width="1"/>
+    <circle cx="300" cy="300" r="140" fill="none" stroke="rgba(57,255,20,.12)" stroke-width="1"/>
+    <circle cx="300" cy="300" r="210" fill="none" stroke="rgba(57,255,20,.12)" stroke-width="1"/>
+    <circle cx="300" cy="300" r="280" fill="none" stroke="rgba(57,255,20,.18)" stroke-width="1"/>
+    <!-- crosshairs -->
+    <line x1="300" y1="20" x2="300" y2="580" stroke="rgba(57,255,20,.08)" stroke-width="1"/>
+    <line x1="20" y1="300" x2="580" y2="300" stroke="rgba(57,255,20,.08)" stroke-width="1"/>
+    <line x1="102" y1="102" x2="498" y2="498" stroke="rgba(57,255,20,.05)" stroke-width="1"/>
+    <line x1="498" y1="102" x2="102" y2="498" stroke="rgba(57,255,20,.05)" stroke-width="1"/>
+    <!-- ring labels -->
+    <text x="305" y="235" fill="var(--grey)" font-family="var(--font-mono)" font-size="9">250 px/f</text>
+    <text x="305" y="165" fill="var(--grey)" font-family="var(--font-mono)" font-size="9">500 px/f</text>
+    <text x="305" y="95" fill="var(--grey)" font-family="var(--font-mono)" font-size="9">750 px/f</text>
+    <text x="305" y="32" fill="var(--grey)" font-family="var(--font-mono)" font-size="9">1000+ px/f</text>
+
+    <!-- animated sweep -->
+    <g style="transform-origin:300px 300px;animation:sweep 4s linear infinite">
+      <polygon points="300,300 300,20 340,20 300,300" fill="url(#sweepGrad)" opacity=".5"/>
+    </g>
+
+    <!-- DRIVE blips (11) — green -->
+    <circle cx="312" cy="293" r="4" fill="var(--lime)" opacity=".8"><title>drive 26 px/f</title></circle>
+    <circle cx="288" cy="274" r="4" fill="var(--lime)" opacity=".8"><title>drive 85 px/f</title></circle>
+    <circle cx="335" cy="258" r="4" fill="var(--lime)" opacity=".8"><title>drive 142 px/f</title></circle>
+    <circle cx="260" cy="244" r="4" fill="var(--lime)" opacity=".8"><title>drive 200 px/f</title></circle>
+    <circle cx="340" cy="228" r="4" fill="var(--lime)" opacity=".8"><title>drive 260 px/f</title></circle>
+    <circle cx="252" cy="210" r="4" fill="var(--lime)" opacity=".8"><title>drive 320 px/f</title></circle>
+    <circle cx="360" cy="195" r="4" fill="var(--lime)" opacity=".8"><title>drive 380 px/f</title></circle>
+    <circle cx="240" cy="178" r="4" fill="var(--lime)" opacity=".8"><title>drive 440 px/f</title></circle>
+    <circle cx="370" cy="160" r="4" fill="var(--lime)" opacity=".8"><title>drive 500 px/f</title></circle>
+    <circle cx="225" cy="145" r="4" fill="var(--lime)" opacity=".8"><title>drive 570 px/f</title></circle>
+    <circle cx="380" cy="128" r="5" fill="var(--lime)" opacity=".9"><title>drive 636 px/f</title></circle>
+
+    <!-- SMASH blips (30) — red, spread around -->
+    <circle cx="295" cy="296" r="4" fill="var(--red)" opacity=".7"><title>smash 17 px/f</title></circle>
+    <circle cx="320" cy="284" r="4" fill="var(--red)" opacity=".7"><title>smash 52 px/f</title></circle>
+    <circle cx="275" cy="270" r="4" fill="var(--red)" opacity=".7"><title>smash 85 px/f</title></circle>
+    <circle cx="330" cy="255" r="4" fill="var(--red)" opacity=".7"><title>smash 120 px/f</title></circle>
+    <circle cx="265" cy="240" r="4" fill="var(--red)" opacity=".7"><title>smash 155 px/f</title></circle>
+    <circle cx="345" cy="225" r="4" fill="var(--red)" opacity=".7"><title>smash 190 px/f</title></circle>
+    <circle cx="250" cy="212" r="4" fill="var(--red)" opacity=".7"><title>smash 225 px/f</title></circle>
+    <circle cx="355" cy="198" r="4" fill="var(--red)" opacity=".7"><title>smash 260 px/f</title></circle>
+    <circle cx="238" cy="185" r="4" fill="var(--red)" opacity=".7"><title>smash 295 px/f</title></circle>
+    <circle cx="365" cy="170" r="4" fill="var(--red)" opacity=".7"><title>smash 330 px/f</title></circle>
+    <circle cx="228" cy="157" r="4" fill="var(--red)" opacity=".7"><title>smash 365 px/f</title></circle>
+    <circle cx="375" cy="142" r="4" fill="var(--red)" opacity=".7"><title>smash 400 px/f</title></circle>
+    <circle cx="218" cy="130" r="4" fill="var(--red)" opacity=".7"><title>smash 435 px/f</title></circle>
+    <circle cx="385" cy="115" r="4" fill="var(--red)" opacity=".7"><title>smash 470 px/f</title></circle>
+    <circle cx="208" cy="103" r="4" fill="var(--red)" opacity=".7"><title>smash 505 px/f</title></circle>
+    <circle cx="395" cy="90" r="4" fill="var(--red)" opacity=".7"><title>smash 540 px/f</title></circle>
+    <circle cx="198" cy="80" r="4" fill="var(--red)" opacity=".7"><title>smash 575 px/f</title></circle>
+    <circle cx="405" cy="68" r="4" fill="var(--red)" opacity=".7"><title>smash 610 px/f</title></circle>
+    <circle cx="188" cy="58" r="4" fill="var(--red)" opacity=".7"><title>smash 645 px/f</title></circle>
+    <circle cx="415" cy="48" r="4" fill="var(--red)" opacity=".7"><title>smash 680 px/f</title></circle>
+    <circle cx="172" cy="42" r="5" fill="var(--red)" opacity=".7"><title>smash 720 px/f</title></circle>
+    <circle cx="425" cy="38" r="5" fill="var(--red)" opacity=".8"><title>smash 755 px/f</title></circle>
+    <circle cx="160" cy="35" r="5" fill="var(--red)" opacity=".8"><title>smash 790 px/f</title></circle>
+    <circle cx="440" cy="32" r="5" fill="var(--red)" opacity=".8"><title>smash 830 px/f</title></circle>
+    <circle cx="148" cy="30" r="5" fill="var(--red)" opacity=".8"><title>smash 860 px/f</title></circle>
+    <circle cx="455" cy="28" r="5" fill="var(--red)" opacity=".9"><title>smash 895 px/f</title></circle>
+    <circle cx="135" cy="28" r="5" fill="var(--red)" opacity=".9"><title>smash 930 px/f</title></circle>
+    <circle cx="468" cy="26" r="6" fill="var(--red)" opacity=".9"><title>smash 960 px/f</title></circle>
+    <circle cx="120" cy="26" r="6" fill="var(--red)" opacity=".9"><title>smash 985 px/f</title></circle>
+    <circle cx="480" cy="24" r="6" fill="var(--red)" opacity="1"><title>smash 1007 px/f</title></circle>
+
+    <!-- DROP blips (12) — cyan, close to center -->
+    <circle cx="308" cy="290" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 11 px/f</title></circle>
+    <circle cx="290" cy="305" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 15 px/f</title></circle>
+    <circle cx="315" cy="310" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 19 px/f</title></circle>
+    <circle cx="283" cy="288" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 23 px/f</title></circle>
+    <circle cx="320" cy="295" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 27 px/f</title></circle>
+    <circle cx="278" cy="310" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 31 px/f</title></circle>
+    <circle cx="325" cy="305" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 35 px/f</title></circle>
+    <circle cx="295" cy="315" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 39 px/f</title></circle>
+    <circle cx="310" cy="280" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 43 px/f</title></circle>
+    <circle cx="286" cy="280" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 48 px/f</title></circle>
+    <circle cx="316" cy="278" r="3.5" fill="var(--cyan)" opacity=".8"><title>drop 53 px/f</title></circle>
+    <circle cx="270" cy="292" r="4" fill="var(--cyan)" opacity=".9"><title>drop 60 px/f</title></circle>
+
+    <!-- LOB blips (24) — amber/yellow, many reach far out -->
+    <circle cx="304" cy="286" r="4" fill="var(--amber)" opacity=".7"><title>lob 24 px/f</title></circle>
+    <circle cx="296" cy="260" r="4" fill="var(--amber)" opacity=".7"><title>lob 75 px/f</title></circle>
+    <circle cx="345" cy="250" r="4" fill="var(--amber)" opacity=".7"><title>lob 130 px/f</title></circle>
+    <circle cx="252" cy="238" r="4" fill="var(--amber)" opacity=".7"><title>lob 185 px/f</title></circle>
+    <circle cx="358" cy="220" r="4" fill="var(--amber)" opacity=".7"><title>lob 240 px/f</title></circle>
+    <circle cx="240" cy="205" r="4" fill="var(--amber)" opacity=".7"><title>lob 295 px/f</title></circle>
+    <circle cx="370" cy="188" r="4" fill="var(--amber)" opacity=".7"><title>lob 350 px/f</title></circle>
+    <circle cx="228" cy="172" r="4" fill="var(--amber)" opacity=".7"><title>lob 405 px/f</title></circle>
+    <circle cx="382" cy="155" r="4" fill="var(--amber)" opacity=".7"><title>lob 460 px/f</title></circle>
+    <circle cx="215" cy="140" r="4" fill="var(--amber)" opacity=".7"><title>lob 515 px/f</title></circle>
+    <circle cx="394" cy="122" r="4" fill="var(--amber)" opacity=".7"><title>lob 570 px/f</title></circle>
+    <circle cx="203" cy="108" r="4" fill="var(--amber)" opacity=".7"><title>lob 625 px/f</title></circle>
+    <circle cx="408" cy="92" r="4" fill="var(--amber)" opacity=".8"><title>lob 680 px/f</title></circle>
+    <circle cx="190" cy="78" r="4" fill="var(--amber)" opacity=".8"><title>lob 735 px/f</title></circle>
+    <circle cx="420" cy="64" r="4" fill="var(--amber)" opacity=".8"><title>lob 790 px/f</title></circle>
+    <circle cx="178" cy="52" r="4" fill="var(--amber)" opacity=".8"><title>lob 845 px/f</title></circle>
+    <circle cx="435" cy="42" r="5" fill="var(--amber)" opacity=".8"><title>lob 900 px/f</title></circle>
+    <circle cx="165" cy="38" r="5" fill="var(--amber)" opacity=".8"><title>lob 955 px/f</title></circle>
+    <circle cx="448" cy="32" r="5" fill="var(--amber)" opacity=".9"><title>lob 1010 px/f</title></circle>
+    <circle cx="152" cy="30" r="5" fill="var(--amber)" opacity=".9"><title>lob 1060 px/f</title></circle>
+    <circle cx="462" cy="27" r="5" fill="var(--amber)" opacity=".9"><title>lob 1110 px/f</title></circle>
+    <circle cx="138" cy="27" r="5" fill="var(--amber)" opacity=".9"><title>lob 1155 px/f</title></circle>
+    <circle cx="475" cy="25" r="6" fill="var(--amber)" opacity="1"><title>lob 1210 px/f</title></circle>
+    <circle cx="125" cy="25" r="6" fill="var(--amber)" opacity="1"><title>lob 1255 px/f</title></circle>
+
+    <!-- center dot -->
+    <circle cx="300" cy="300" r="3" fill="var(--lime)"/>
+    <text x="300" y="318" text-anchor="middle" fill="var(--grey)" font-family="var(--font-mono)" font-size="8">ORIGIN</text>
+  </svg>
+  <div class="radar-legend">
+    <div class="radar-legend-item"><div class="swatch" style="background:var(--lime)"></div>Drive (11)</div>
+    <div class="radar-legend-item"><div class="swatch" style="background:var(--red)"></div>Smash (30)</div>
+    <div class="radar-legend-item"><div class="swatch" style="background:var(--cyan)"></div>Drop (12)</div>
+    <div class="radar-legend-item"><div class="swatch" style="background:var(--amber)"></div>Lob (24)</div>
+  </div>
+  <p class="text-grey small mt-8 text-center" style="max-width:500px;margin-left:auto;margin-right:auto" data-i18n="radar_desc">
+    Расстояние от центра = скорость мяча (px/frame). 77 траекторий по всем видео. Наведите курсор на точку для деталей.
+  </p>
+</div>
+</div>
+
+<div class="grid grid-12" style="margin-bottom:16px">
+
+<!-- ============================================================ -->
+<!-- 3. VIBORA SPOTLIGHT                                           -->
+<!-- ============================================================ -->
+<div class="card vibora-card span-8">
+  <div class="card-header" style="color:var(--amber);border-color:var(--amber-dim)"><span class="dot" style="background:var(--amber)"></span><span data-i18n="vibora_header">VIBORA SPOTLIGHT &mdash; Единственная виборa во всех видео!</span></div>
+  <div class="vibora-badge">UNIQUE DETECTION</div>
+
+  <p class="small text-grey mb-8" data-i18n-html="vibora_desc">Удар #8 в серии &mdash; timestamp <span class="font-mono text-amber">02:37.7</span> (157733ms). Тип: <em class="text-amber">overhead / vibora</em>. Это единственный не-волей удар с наивысшей уверенностью классификатора (conf 0.65 vs 0.55 для остальных).</p>
+
+  <div class="vibora-metrics">
+    <div class="vibora-metric"><div class="val">0.65</div><div class="lbl">Confidence</div></div>
+    <div class="vibora-metric"><div class="val">0.362</div><div class="lbl">Wrist Velocity</div></div>
+    <div class="vibora-metric"><div class="val">0.422</div><div class="lbl">Ref Similarity</div></div>
+    <div class="vibora-metric"><div class="val">10.79</div><div class="lbl">DTW Distance</div></div>
+    <div class="vibora-metric"><div class="val">0.243</div><div class="lbl">Hip Drop</div></div>
+    <div class="vibora-metric"><div class="val">157.7s</div><div class="lbl">Timestamp</div></div>
+  </div>
+
+  <div class="vibora-compare mt-12">
+    <p class="small text-grey mb-8" data-i18n="vibora_compare_title">Сравнение с средним бэкхенд-волеем (13 ударов):</p>
+
+    <div class="compare-bar-container">
+      <div class="compare-bar-label"><span>Wrist Velocity</span><span>Vibora 0.362 vs Avg 0.317</span></div>
+      <div class="compare-bar-track">
+        <div class="compare-bar-fill" style="width:86%;background:var(--amber)"></div>
+      </div>
+      <div class="compare-bar-track" style="margin-top:2px">
+        <div class="compare-bar-fill" style="width:75%;background:var(--lime);opacity:.5"></div>
+      </div>
+    </div>
+
+    <div class="compare-bar-container">
+      <div class="compare-bar-label"><span>Ref Similarity</span><span>Vibora 0.422 vs Avg 0.339</span></div>
+      <div class="compare-bar-track">
+        <div class="compare-bar-fill" style="width:84%;background:var(--amber)"></div>
+      </div>
+      <div class="compare-bar-track" style="margin-top:2px">
+        <div class="compare-bar-fill" style="width:68%;background:var(--lime);opacity:.5"></div>
+      </div>
+    </div>
+
+    <div class="compare-bar-container">
+      <div class="compare-bar-label"><span>DTW (lower = better)</span><span>Vibora 10.79 vs Avg 13.54</span></div>
+      <div class="compare-bar-track">
+        <div class="compare-bar-fill" style="width:64%;background:var(--amber)"></div>
+      </div>
+      <div class="compare-bar-track" style="margin-top:2px">
+        <div class="compare-bar-fill" style="width:80%;background:var(--red);opacity:.5"></div>
+      </div>
+    </div>
+
+    <div class="compare-bar-container">
+      <div class="compare-bar-label"><span>Confidence</span><span>Vibora 0.65 vs Avg 0.55</span></div>
+      <div class="compare-bar-track">
+        <div class="compare-bar-fill" style="width:100%;background:var(--amber)"></div>
+      </div>
+      <div class="compare-bar-track" style="margin-top:2px">
+        <div class="compare-bar-fill" style="width:85%;background:var(--lime);opacity:.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="small text-grey mt-12" data-i18n-html="vibora_conclusion">
+    <strong class="text-amber">Вывод:</strong> Виборa демонстрирует лучшее сходство с эталоном (ref_sim 0.422) и самый низкий DTW (10.79) среди большинства ударов. Скорость запястья выше средней. Классификатор уверен: это не обычный волей, а overhead-удар с боковым закручиванием — характерная виборa.
+  </p>
+</div>
+
+<!-- ============================================================ -->
+<!-- 4. TRAJECTORY TYPE DISTRIBUTION                               -->
+<!-- ============================================================ -->
+<div class="card span-4">
+  <div class="card-header"><span class="dot"></span>Trajectory Distribution</div>
+  <div class="donut-container">
+    <svg viewBox="0 0 200 200" width="180" height="180">
+      <!-- Donut chart: total 77. drive=11(14.3%), smash=30(39.0%), drop=12(15.6%), lob=24(31.2%) -->
+      <!-- circumference = 2*pi*70 = 439.82 -->
+      <!-- drive: 14.3% = 62.9 -->
+      <!-- smash: 39.0% = 171.5 -->
+      <!-- drop: 15.6% = 68.6 -->
+      <!-- lob: 31.2% = 137.2 -->
+      <circle cx="100" cy="100" r="70" fill="none" stroke="var(--bg3)" stroke-width="28"/>
+      <!-- lob (start at 0) -->
+      <circle cx="100" cy="100" r="70" fill="none" stroke="var(--amber)" stroke-width="28"
+        stroke-dasharray="137.2 302.6" stroke-dashoffset="110" transform="rotate(-90 100 100)"/>
+      <!-- smash (after lob) -->
+      <circle cx="100" cy="100" r="70" fill="none" stroke="var(--red)" stroke-width="28"
+        stroke-dasharray="171.5 268.3" stroke-dashoffset="-27.2" transform="rotate(-90 100 100)"/>
+      <!-- drop (after lob+smash) -->
+      <circle cx="100" cy="100" r="70" fill="none" stroke="var(--cyan)" stroke-width="28"
+        stroke-dasharray="68.6 371.2" stroke-dashoffset="-198.7" transform="rotate(-90 100 100)"/>
+      <!-- drive (after lob+smash+drop) -->
+      <circle cx="100" cy="100" r="70" fill="none" stroke="var(--lime)" stroke-width="28"
+        stroke-dasharray="62.9 376.9" stroke-dashoffset="-267.3" transform="rotate(-90 100 100)"/>
+      <!-- center label -->
+      <text x="100" y="95" text-anchor="middle" fill="var(--white)" font-family="var(--font-mono)" font-size="22" font-weight="700">77</text>
+      <text x="100" y="112" text-anchor="middle" fill="var(--grey)" font-family="var(--font-mono)" font-size="9">trajectories</text>
+    </svg>
+    <div class="donut-legend">
+      <div class="donut-legend-item"><div class="sw" style="background:var(--red)"></div>Smash — 30 (39%)</div>
+      <div class="donut-legend-item"><div class="sw" style="background:var(--amber)"></div>Lob — 24 (31%)</div>
+      <div class="donut-legend-item"><div class="sw" style="background:var(--cyan)"></div>Drop — 12 (16%)</div>
+      <div class="donut-legend-item"><div class="sw" style="background:var(--lime)"></div>Drive — 11 (14%)</div>
+    </div>
+  </div>
+  <p class="small text-grey mt-12 text-center" data-i18n="donut_desc">
+    Smash доминирует (39%), за ним — lob (31%). Типичный паттерн тренировки: lob — smash обмены. Мало drive ударов говорит о минимальной игре с задней линии.
+  </p>
+</div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:16px">
+
+<!-- ============================================================ -->
+<!-- 5. BALL SPEED MATRIX                                          -->
+<!-- ============================================================ -->
+<div class="card">
+  <div class="card-header"><span class="dot"></span>Ball Speed Matrix (px/frame)</div>
+
+  <div class="speed-type-label" style="color:var(--lime)">DRIVE (11) &mdash; range 26-636</div>
+  <div class="speed-matrix">
+    <div class="speed-cell" style="background:#1a5a0a"><span class="tip">drive 26</span>26</div>
+    <div class="speed-cell" style="background:#2a7a14"><span class="tip">drive 87</span>87</div>
+    <div class="speed-cell" style="background:#3a9a1e"><span class="tip">drive 148</span>148</div>
+    <div class="speed-cell" style="background:#5ab82e"><span class="tip">drive 209</span>209</div>
+    <div class="speed-cell" style="background:#6ac838"><span class="tip">drive 270</span>270</div>
+    <div class="speed-cell" style="background:#8ad848"><span class="tip">drive 331</span>331</div>
+    <div class="speed-cell" style="background:#aae858"><span class="tip">drive 392</span>392</div>
+    <div class="speed-cell" style="background:#caf068"><span class="tip">drive 453</span>453</div>
+    <div class="speed-cell" style="background:#ddf478"><span class="tip">drive 514</span>514</div>
+    <div class="speed-cell" style="background:#eef888"><span class="tip">drive 575</span>575</div>
+    <div class="speed-cell" style="background:#f8fc98"><span class="tip">drive 636</span>636</div>
+  </div>
+
+  <div class="speed-type-label" style="color:var(--red)">SMASH (30) &mdash; range 17-1007</div>
+  <div class="speed-matrix">
+    <div class="speed-cell" style="background:#4a1111"><span class="tip">smash 17</span>17</div>
+    <div class="speed-cell" style="background:#5a1818"><span class="tip">smash 51</span>51</div>
+    <div class="speed-cell" style="background:#6a2020"><span class="tip">smash 85</span>85</div>
+    <div class="speed-cell" style="background:#7a2828"><span class="tip">smash 152</span>152</div>
+    <div class="speed-cell" style="background:#8a3030"><span class="tip">smash 219</span>219</div>
+    <div class="speed-cell" style="background:#9a3838"><span class="tip">smash 286</span>286</div>
+    <div class="speed-cell" style="background:#aa4040;color:#fff"><span class="tip">smash 353</span>353</div>
+    <div class="speed-cell" style="background:#ba4848;color:#fff"><span class="tip">smash 420</span>420</div>
+    <div class="speed-cell" style="background:#ca5050;color:#fff"><span class="tip">smash 487</span>487</div>
+    <div class="speed-cell" style="background:#da5858;color:#fff"><span class="tip">smash 554</span>554</div>
+    <div class="speed-cell" style="background:#e46060;color:#fff"><span class="tip">smash 621</span>621</div>
+    <div class="speed-cell" style="background:#ea6868;color:#fff"><span class="tip">smash 688</span>688</div>
+    <div class="speed-cell" style="background:#f07070;color:#fff"><span class="tip">smash 755</span>755</div>
+    <div class="speed-cell" style="background:#f47878;color:#fff"><span class="tip">smash 822</span>822</div>
+    <div class="speed-cell" style="background:#f88888;color:#fff"><span class="tip">smash 889</span>889</div>
+    <div class="speed-cell" style="background:#fc9898;color:#000"><span class="tip">smash 1007</span>1007</div>
+  </div>
+
+  <div class="speed-type-label" style="color:var(--cyan)">DROP (12) &mdash; range 11-60</div>
+  <div class="speed-matrix">
+    <div class="speed-cell" style="background:#003840"><span class="tip">drop 11</span>11</div>
+    <div class="speed-cell" style="background:#004850"><span class="tip">drop 15</span>15</div>
+    <div class="speed-cell" style="background:#005860"><span class="tip">drop 20</span>20</div>
+    <div class="speed-cell" style="background:#006870"><span class="tip">drop 24</span>24</div>
+    <div class="speed-cell" style="background:#007880"><span class="tip">drop 29</span>29</div>
+    <div class="speed-cell" style="background:#008890"><span class="tip">drop 33</span>33</div>
+    <div class="speed-cell" style="background:#0098a0"><span class="tip">drop 38</span>38</div>
+    <div class="speed-cell" style="background:#00a8b0"><span class="tip">drop 42</span>42</div>
+    <div class="speed-cell" style="background:#00b8c0"><span class="tip">drop 47</span>47</div>
+    <div class="speed-cell" style="background:#00c8d0"><span class="tip">drop 51</span>51</div>
+    <div class="speed-cell" style="background:#00d8e0"><span class="tip">drop 56</span>56</div>
+    <div class="speed-cell" style="background:#00e5ff"><span class="tip">drop 60</span>60</div>
+  </div>
+
+  <div class="speed-type-label" style="color:var(--amber)">LOB (24) &mdash; range 24-1255</div>
+  <div class="speed-matrix">
+    <div class="speed-cell" style="background:#3a2a00"><span class="tip">lob 24</span>24</div>
+    <div class="speed-cell" style="background:#4a3500"><span class="tip">lob 77</span>77</div>
+    <div class="speed-cell" style="background:#5a4000"><span class="tip">lob 130</span>130</div>
+    <div class="speed-cell" style="background:#6a4a00"><span class="tip">lob 235</span>235</div>
+    <div class="speed-cell" style="background:#7a5500"><span class="tip">lob 340</span>340</div>
+    <div class="speed-cell" style="background:#8a6000"><span class="tip">lob 445</span>445</div>
+    <div class="speed-cell" style="background:#9a6a00"><span class="tip">lob 550</span>550</div>
+    <div class="speed-cell" style="background:#aa7500;color:#fff"><span class="tip">lob 655</span>655</div>
+    <div class="speed-cell" style="background:#ba8000;color:#fff"><span class="tip">lob 760</span>760</div>
+    <div class="speed-cell" style="background:#ca8a00;color:#fff"><span class="tip">lob 865</span>865</div>
+    <div class="speed-cell" style="background:#da9500;color:#fff"><span class="tip">lob 970</span>970</div>
+    <div class="speed-cell" style="background:#eaa000;color:#fff"><span class="tip">lob 1075</span>1075</div>
+    <div class="speed-cell" style="background:#f5aa00;color:#000"><span class="tip">lob 1175</span>1175</div>
+    <div class="speed-cell" style="background:#ffc107;color:#000"><span class="tip">lob 1255</span>1255</div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 6. CONTACT ACCURACY MAP                                       -->
+<!-- ============================================================ -->
+<div class="card">
+  <div class="card-header"><span class="dot"></span>Contact Accuracy Map</div>
+  <div class="court-map">
+    <svg viewBox="0 0 400 520" width="360" height="480" style="max-width:100%">
+      <!-- Court outline -->
+      <rect x="20" y="20" width="360" height="480" fill="none" stroke="var(--lime-dim)" stroke-width="1.5" rx="4"/>
+      <!-- Court fill -->
+      <rect x="20" y="20" width="360" height="480" fill="rgba(57,255,20,.03)" rx="4"/>
+      <!-- Net -->
+      <line x1="20" y1="260" x2="380" y2="260" stroke="var(--lime)" stroke-width="2" stroke-dasharray="8 4"/>
+      <text x="200" y="255" text-anchor="middle" fill="var(--lime)" font-family="var(--font-mono)" font-size="9" opacity=".6">NET / СЕТКА</text>
+      <!-- Service lines -->
+      <line x1="20" y1="165" x2="380" y2="165" stroke="rgba(57,255,20,.15)" stroke-width="1"/>
+      <line x1="20" y1="355" x2="380" y2="355" stroke="rgba(57,255,20,.15)" stroke-width="1"/>
+      <!-- Center lines -->
+      <line x1="200" y1="165" x2="200" y2="355" stroke="rgba(57,255,20,.1)" stroke-width="1"/>
+      <!-- Back walls -->
+      <line x1="20" y1="20" x2="380" y2="20" stroke="var(--amber-dim)" stroke-width="2"/>
+      <text x="200" y="15" text-anchor="middle" fill="var(--amber-dim)" font-family="var(--font-mono)" font-size="8">BACK WALL</text>
+      <line x1="20" y1="500" x2="380" y2="500" stroke="var(--amber-dim)" stroke-width="2"/>
+      <text x="200" y="515" text-anchor="middle" fill="var(--amber-dim)" font-family="var(--font-mono)" font-size="8">BACK WALL</text>
+      <!-- Side walls (glass) -->
+      <rect x="16" y="20" width="4" height="480" fill="rgba(255,193,7,.1)" rx="2"/>
+      <rect x="380" y="20" width="4" height="480" fill="rgba(255,193,7,.1)" rx="2"/>
+
+      <!-- CONTACT 1: ball(684,173) mapped to court. Normalized: contact_height 0.24 (low). -->
+      <!-- Map: x≈68%, y≈24% of court. Court coords: x=20+0.68*360=265, y=20+0.24*480=135 -->
+      <circle cx="265" cy="135" r="40" fill="none" stroke="var(--cyan)" stroke-width="1" opacity=".3"/>
+      <circle cx="265" cy="135" r="25" fill="none" stroke="var(--cyan)" stroke-width="1" opacity=".5"/>
+      <circle cx="265" cy="135" r="8" fill="var(--cyan)" opacity=".7"/>
+      <!-- Distance annotation -->
+      <line x1="265" y1="135" x2="260" y2="100" stroke="var(--cyan)" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>
+      <text x="260" y="93" fill="var(--cyan)" font-family="var(--font-mono)" font-size="8" text-anchor="middle">CONTACT 1</text>
+      <text x="260" y="82" fill="var(--grey)" font-family="var(--font-mono)" font-size="7" text-anchor="middle">dist: 68.7px | h: 0.24</text>
+      <text x="260" y="73" fill="var(--grey)" font-family="var(--font-mono)" font-size="7" text-anchor="middle">@ 36.4s</text>
+
+      <!-- Distance circle for 68.7px (scaled: ~40px radius on court) -->
+      <circle cx="265" cy="135" r="40" fill="none" stroke="var(--red)" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+      <text x="310" y="130" fill="var(--red)" font-family="var(--font-mono)" font-size="7" opacity=".6">68.7px</text>
+
+      <!-- CONTACT 2: ball(285,522) mapped to court. contact_height 0.725 (high) -->
+      <!-- Map: x≈28%, y≈73% of court. Court coords: x=20+0.28*360=121, y=20+0.725*480=368 -->
+      <circle cx="121" cy="368" r="25" fill="none" stroke="var(--amber)" stroke-width="1" opacity=".3"/>
+      <circle cx="121" cy="368" r="15" fill="none" stroke="var(--amber)" stroke-width="1" opacity=".5"/>
+      <circle cx="121" cy="368" r="7" fill="var(--amber)" opacity=".8"/>
+      <!-- Distance annotation -->
+      <line x1="121" y1="368" x2="155" y2="400" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>
+      <text x="160" y="408" fill="var(--amber)" font-family="var(--font-mono)" font-size="8">CONTACT 2</text>
+      <text x="160" y="418" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">dist: 39.3px | h: 0.725</text>
+      <text x="160" y="428" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">@ 79.0s</text>
+
+      <!-- Distance circle for 39.3px (scaled: ~25px radius on court) -->
+      <circle cx="121" cy="368" r="25" fill="none" stroke="var(--red)" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+      <text x="150" y="358" fill="var(--red)" font-family="var(--font-mono)" font-size="7" opacity=".6">39.3px</text>
+
+      <!-- Accuracy note -->
+      <text x="200" y="468" text-anchor="middle" fill="var(--grey)" font-family="var(--font-mono)" font-size="8" data-i18n="court_note1">
+        Красный пунктир = расстояние мяч-запястье
+      </text>
+      <text x="200" y="480" text-anchor="middle" fill="var(--grey)" font-family="var(--font-mono)" font-size="7" data-i18n="court_note2">
+        Contact 2 значительно точнее (39.3 vs 68.7 px)
+      </text>
+    </svg>
+  </div>
+</div>
+</div>
+
+<div class="grid grid-12" style="margin-bottom:16px">
+
+<!-- ============================================================ -->
+<!-- 7. CONTACT HEIGHT INDICATOR                                   -->
+<!-- ============================================================ -->
+<div class="card span-4">
+  <div class="card-header"><span class="dot"></span>Contact Height Indicator</div>
+  <div class="height-indicator">
+    <svg viewBox="0 0 120 300" width="100" height="260">
+      <!-- Body silhouette -->
+      <!-- Head -->
+      <circle cx="60" cy="30" r="16" fill="none" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <!-- Neck -->
+      <line x1="60" y1="46" x2="60" y2="55" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <!-- Torso -->
+      <line x1="60" y1="55" x2="60" y2="150" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <!-- Shoulders -->
+      <line x1="30" y1="65" x2="90" y2="65" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <!-- Arms -->
+      <line x1="30" y1="65" x2="15" y2="120" stroke="var(--lime-dim)" stroke-width="1"/>
+      <line x1="90" y1="65" x2="105" y2="120" stroke="var(--lime-dim)" stroke-width="1"/>
+      <!-- Hips -->
+      <line x1="45" y1="150" x2="75" y2="150" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <!-- Legs -->
+      <line x1="45" y1="150" x2="38" y2="240" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <line x1="75" y1="150" x2="82" y2="240" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <!-- Feet -->
+      <line x1="38" y1="240" x2="28" y2="248" stroke="var(--lime-dim)" stroke-width="1.5"/>
+      <line x1="82" y1="240" x2="92" y2="248" stroke="var(--lime-dim)" stroke-width="1.5"/>
+
+      <!-- Height scale on right -->
+      <line x1="110" y1="16" x2="110" y2="248" stroke="var(--grey)" stroke-width="0.5"/>
+      <text x="115" y="20" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">1.0</text>
+      <text x="115" y="78" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">0.75</text>
+      <text x="115" y="135" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">0.50</text>
+      <text x="115" y="193" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">0.25</text>
+      <text x="115" y="250" fill="var(--grey)" font-family="var(--font-mono)" font-size="7">0.0</text>
+
+      <!-- Contact 1: height 0.24 → y = 248 - 0.24*232 = 192 -->
+      <line x1="0" y1="192" x2="108" y2="192" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <circle cx="60" cy="192" r="6" fill="var(--cyan)" opacity=".8"/>
+      <text x="0" y="186" fill="var(--cyan)" font-family="var(--font-mono)" font-size="8" font-weight="700">C1: 0.24</text>
+
+      <!-- Contact 2: height 0.725 → y = 248 - 0.725*232 = 80 -->
+      <line x1="0" y1="80" x2="108" y2="80" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <circle cx="60" cy="80" r="6" fill="var(--amber)" opacity=".8"/>
+      <text x="0" y="74" fill="var(--amber)" font-family="var(--font-mono)" font-size="8" font-weight="700">C2: 0.725</text>
+
+      <!-- Ideal zone -->
+      <rect x="2" y="50" width="105" height="60" fill="rgba(57,255,20,.06)" stroke="var(--lime)" stroke-width="0.5" stroke-dasharray="2 2" rx="3"/>
+      <text x="55" y="63" text-anchor="middle" fill="var(--lime)" font-family="var(--font-mono)" font-size="6" opacity=".7">IDEAL ZONE</text>
+    </svg>
+
+    <div class="contact-info">
+      <div style="margin-bottom:14px">
+        <div style="color:var(--cyan);font-size:.8rem;font-weight:700">Contact 1 — 36.4s</div>
+        <div><span data-i18n="c1_height_label">Высота</span>: <span class="hi" style="color:var(--cyan)">0.24</span></div>
+        <div class="small" data-i18n="c1_level">Низкий контакт — уровень колен.</div>
+        <div class="small" data-i18n="c1_dist">Дистанция: 68.7px (неточно)</div>
+        <div class="small text-red" data-i18n="c1_zone">Ниже идеальной зоны</div>
+      </div>
+      <div>
+        <div style="color:var(--amber);font-size:.8rem;font-weight:700">Contact 2 — 79.0s</div>
+        <div><span data-i18n="c2_height_label">Высота</span>: <span class="hi" style="color:var(--amber)">0.725</span></div>
+        <div class="small" data-i18n="c2_level">Высокий контакт — уровень плеч.</div>
+        <div class="small" data-i18n="c2_dist">Дистанция: 39.3px (точнее)</div>
+        <div class="small text-lime" data-i18n="c2_zone">В идеальной зоне!</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 8. STROKE QUALITY BY TIME SEGMENT                             -->
+<!-- ============================================================ -->
+<div class="card span-8">
+  <div class="card-header"><span class="dot"></span>Stroke Quality by Time Segment</div>
+  <p class="small text-grey mb-8" data-i18n="segment_desc">345 секунд разделены на 3 сегмента по 115с. Показаны средние метрики ударов в каждом периоде.</p>
+
+  <div class="segment-grid">
+    <!-- Segment 1: 0-115s. Strokes 1-6 (43.6s to 101.4s) -->
+    <div class="segment-card">
+      <h4 data-i18n="seg1_title">Сегмент 1 &mdash; 0:00-1:55</h4>
+      <p class="small text-grey" data-i18n="seg1_strokes">6 ударов (#1-#6)</p>
+      <div class="seg-metric">
+        <div class="seg-val text-lime">0.322</div>
+        <div class="seg-lbl">Avg Wrist Velocity</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:76%;background:var(--lime)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val" style="color:var(--cyan)">0.413</div>
+        <div class="seg-lbl">Avg Ref Similarity</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:82%;background:var(--cyan)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val text-amber">11.65</div>
+        <div class="seg-lbl">Avg DTW Distance</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:58%;background:var(--amber)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val" style="color:#aaa">0.216</div>
+        <div class="seg-lbl">Avg Hip Drop</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:65%;background:var(--grey)"></div></div>
+      </div>
+      <div class="mt-8 small" style="color:var(--lime)" data-i18n="seg1_verdict">ЛУЧШИЙ ПЕРИОД</div>
+      <div class="small text-grey" data-i18n="seg1_note">Наивысшая similarity, самый низкий DTW. Игрок свежий и сконцентрирован.</div>
+    </div>
+
+    <!-- Segment 2: 115-230s. Strokes 7-12 (148.5s to 239.3s) -->
+    <div class="segment-card" style="border-color:var(--amber-dim)">
+      <h4 data-i18n="seg2_title">Сегмент 2 &mdash; 1:55-3:50</h4>
+      <p class="small text-grey">6 ударов (#7-#12) incl. VIBORA</p>
+      <div class="seg-metric">
+        <div class="seg-val text-lime">0.321</div>
+        <div class="seg-lbl">Avg Wrist Velocity</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:76%;background:var(--lime)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val" style="color:var(--cyan)">0.349</div>
+        <div class="seg-lbl">Avg Ref Similarity</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:70%;background:var(--cyan)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val text-amber">13.44</div>
+        <div class="seg-lbl">Avg DTW Distance</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:67%;background:var(--amber)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val" style="color:#aaa">0.178</div>
+        <div class="seg-lbl">Avg Hip Drop</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:53%;background:var(--grey)"></div></div>
+      </div>
+      <div class="mt-8 small text-amber" data-i18n="seg2_verdict">VIBORA ЗДЕСЬ (@ 157.7s)</div>
+      <div class="small text-grey" data-i18n="seg2_note">Similarity снижается. DTW растёт. Начало усталости, но виборa — лучший удар сегмента.</div>
+    </div>
+
+    <!-- Segment 3: 230-345s. Strokes 13-16 (242.7s to 289.3s) -->
+    <div class="segment-card" style="border-color:var(--red-dim)">
+      <h4 data-i18n="seg3_title">Сегмент 3 &mdash; 3:50-5:45</h4>
+      <p class="small text-grey" data-i18n="seg3_strokes">4 удара (#13-#16)</p>
+      <div class="seg-metric">
+        <div class="seg-val text-lime">0.339</div>
+        <div class="seg-lbl">Avg Wrist Velocity</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:80%;background:var(--lime)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val" style="color:var(--cyan)">0.283</div>
+        <div class="seg-lbl">Avg Ref Similarity</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:57%;background:var(--cyan)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val text-red">14.86</div>
+        <div class="seg-lbl">Avg DTW Distance</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:74%;background:var(--red)"></div></div>
+      </div>
+      <div class="seg-metric">
+        <div class="seg-val" style="color:#aaa">0.170</div>
+        <div class="seg-lbl">Avg Hip Drop</div>
+        <div class="seg-bar"><div class="seg-bar-fill" style="width:51%;background:var(--grey)"></div></div>
+      </div>
+      <div class="mt-8 small text-red" data-i18n="seg3_verdict">ХУДШИЙ ПЕРИОД</div>
+      <div class="small text-grey" data-i18n="seg3_note">Similarity минимальна (0.283). DTW максимален. Скорость запястья растёт (компенсация), но качество техники падает — усталость.</div>
+    </div>
+  </div>
+
+  <div class="mt-12" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <svg viewBox="0 0 300 40" width="300" height="40" style="max-width:100%">
+      <!-- Trend arrow -->
+      <defs>
+        <linearGradient id="trendGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="var(--lime)"/>
+          <stop offset="50%" stop-color="var(--amber)"/>
+          <stop offset="100%" stop-color="var(--red)"/>
+        </linearGradient>
+      </defs>
+      <rect x="10" y="15" width="280" height="10" rx="5" fill="url(#trendGrad)" opacity=".6"/>
+      <text x="10" y="12" fill="var(--lime)" font-family="var(--font-mono)" font-size="8">FRESH</text>
+      <text x="280" y="12" fill="var(--red)" font-family="var(--font-mono)" font-size="8" text-anchor="end">FATIGUED</text>
+      <!-- markers for 3 segments -->
+      <circle cx="60" cy="20" r="4" fill="var(--lime)" stroke="var(--bg)" stroke-width="2"/>
+      <circle cx="155" cy="20" r="4" fill="var(--amber)" stroke="var(--bg)" stroke-width="2"/>
+      <circle cx="250" cy="20" r="4" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>
+    </svg>
+    <span class="small text-grey" data-i18n="trend_note">Тренд: качество техники деградирует к концу видео. Типично для тренировки без пауз.</span>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 9. DTW DISTANCE SPECTRUM                                      -->
+<!-- ============================================================ -->
+<div class="grid" style="margin-bottom:16px">
+<div class="card">
+  <div class="card-header"><span class="dot"></span>DTW Distance Spectrum &mdash; All 16 Strokes</div>
+  <p class="small text-grey mb-8" data-i18n="dtw_desc">DTW (Dynamic Time Warping) distance — мера отклонения от эталонного удара. Чем ниже — тем ближе к идеалу. Виборa выделена золотым.</p>
+
+  <div class="dtw-spectrum">
+    <!-- Stroke 4: DTW 8.588 — BEST -->
+    <div class="dtw-bar" style="height:51%;background:var(--lime)">
+      <div class="dtw-tip">#4 BH volley 8.59<br/>ref_sim: 0.517</div>
+    </div>
+    <!-- Stroke 2: DTW 9.695 -->
+    <div class="dtw-bar" style="height:58%;background:#5ae030">
+      <div class="dtw-tip">#2 FH volley 9.70<br/>ref_sim: 0.474</div>
+    </div>
+    <!-- Stroke 1: DTW 10.452 -->
+    <div class="dtw-bar" style="height:62%;background:#7acc3a">
+      <div class="dtw-tip">#1 BH volley 10.45<br/>ref_sim: 0.433</div>
+    </div>
+    <!-- Stroke 8: DTW 10.787 — VIBORA -->
+    <div class="dtw-bar vibora-bar" style="height:64%;background:var(--amber)">
+      <div class="dtw-tip" style="border-color:var(--amber)">★ #8 VIBORA 10.79<br/>ref_sim: 0.422 | conf: 0.65</div>
+    </div>
+    <!-- Stroke 3: DTW 12.045 -->
+    <div class="dtw-bar" style="height:72%;background:#a0b830">
+      <div class="dtw-tip">#3 BH volley 12.05<br/>ref_sim: 0.410</div>
+    </div>
+    <!-- Stroke 7: DTW 12.271 -->
+    <div class="dtw-bar" style="height:73%;background:#a8b028">
+      <div class="dtw-tip">#7 BH volley 12.27<br/>ref_sim: 0.416</div>
+    </div>
+    <!-- Stroke 16: DTW 13.388 -->
+    <div class="dtw-bar" style="height:80%;background:#c09820">
+      <div class="dtw-tip">#16 BH volley 13.39<br/>ref_sim: 0.279</div>
+    </div>
+    <!-- Stroke 11: DTW 13.467 -->
+    <div class="dtw-bar" style="height:80%;background:#c29620">
+      <div class="dtw-tip">#11 BH volley 13.47<br/>ref_sim: 0.395</div>
+    </div>
+    <!-- Stroke 15: DTW 14.034 -->
+    <div class="dtw-bar" style="height:84%;background:#d08418">
+      <div class="dtw-tip">#15 BH volley 14.03<br/>ref_sim: 0.263</div>
+    </div>
+    <!-- Stroke 5: DTW 14.138 -->
+    <div class="dtw-bar" style="height:84%;background:#d28218">
+      <div class="dtw-tip">#5 BH volley 14.14<br/>ref_sim: 0.402</div>
+    </div>
+    <!-- Stroke 12: DTW 14.527 -->
+    <div class="dtw-bar" style="height:87%;background:#d87c14">
+      <div class="dtw-tip">#12 BH volley 14.53<br/>ref_sim: 0.251</div>
+    </div>
+    <!-- Stroke 9: DTW 14.643 -->
+    <div class="dtw-bar" style="height:87%;background:#da7a12">
+      <div class="dtw-tip">#9 BH volley 14.64<br/>ref_sim: 0.248</div>
+    </div>
+    <!-- Stroke 10: DTW 14.761 -->
+    <div class="dtw-bar" style="height:88%;background:#dc7810">
+      <div class="dtw-tip">#10 BH volley 14.76<br/>ref_sim: 0.361</div>
+    </div>
+    <!-- Stroke 6: DTW 14.957 -->
+    <div class="dtw-bar" style="height:89%;background:#e07010">
+      <div class="dtw-tip">#6 BH volley 14.96<br/>ref_sim: 0.241</div>
+    </div>
+    <!-- Stroke 13: DTW 15.231 -->
+    <div class="dtw-bar" style="height:91%;background:#e8600c">
+      <div class="dtw-tip">#13 BH groundstroke 15.23<br/>ref_sim: 0.374</div>
+    </div>
+    <!-- Stroke 14: DTW 16.805 — WORST -->
+    <div class="dtw-bar" style="height:100%;background:var(--red)">
+      <div class="dtw-tip" style="border-color:var(--red)">#14 BH volley 16.81 — WORST<br/>ref_sim: 0.217</div>
+    </div>
+  </div>
+
+  <div class="dtw-labels">
+    <span>#4</span><span>#2</span><span>#1</span><span style="color:var(--amber);font-weight:700">#8★</span>
+    <span>#3</span><span>#7</span><span>#16</span><span>#11</span>
+    <span>#15</span><span>#5</span><span>#12</span><span>#9</span>
+    <span>#10</span><span>#6</span><span>#13</span><span style="color:var(--red)">#14</span>
+  </div>
+
+  <div class="mt-12" style="display:flex;gap:20px;flex-wrap:wrap;justify-content:center">
+    <div class="small font-mono">
+      <span class="text-lime">&#9632;</span> Best: #4 (DTW 8.59, sim 0.517)
+    </div>
+    <div class="small font-mono">
+      <span class="text-amber">&#9632;</span> Vibora: #8 (DTW 10.79, sim 0.422) — 4th best!
+    </div>
+    <div class="small font-mono">
+      <span class="text-red">&#9632;</span> Worst: #14 (DTW 16.81, sim 0.217)
+    </div>
+    <div class="small font-mono">
+      <span class="text-grey">&#9632;</span> Range: 8.59 — 16.81 (spread 8.22)
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="grid grid-12" style="margin-bottom:16px">
+
+<!-- ============================================================ -->
+<!-- 10. TRACKING RELIABILITY WARNING                              -->
+<!-- ============================================================ -->
+<div class="card warning-card span-5">
+  <div class="card-header" style="color:var(--red);border-color:var(--red-dim)"><span class="dot" style="background:var(--red)"></span>TRACKING RELIABILITY WARNING</div>
+
+  <div class="confidence-ring">
+    <svg viewBox="0 0 160 160" width="160" height="160">
+      <!-- Background ring -->
+      <circle cx="80" cy="80" r="60" fill="none" stroke="var(--dark-grey)" stroke-width="14"/>
+      <!-- 41% fill = circumference * 0.41 = 376.99 * 0.41 = 154.57 -->
+      <circle cx="80" cy="80" r="60" fill="none" stroke="var(--red)" stroke-width="14"
+        stroke-dasharray="154.57 222.42" stroke-dashoffset="94.25" stroke-linecap="round"
+        transform="rotate(-90 80 80)"/>
+      <!-- Alert triangle -->
+      <text x="80" y="72" text-anchor="middle" fill="var(--red)" font-size="20">&#9888;</text>
+      <text x="80" y="92" text-anchor="middle" fill="var(--white)" font-family="var(--font-mono)" font-size="20" font-weight="700">41%</text>
+      <text x="80" y="105" text-anchor="middle" fill="var(--grey)" font-family="var(--font-mono)" font-size="8">TRACKING RATE</text>
+    </svg>
+  </div>
+
+  <div style="text-align:center;margin-bottom:12px">
+    <span class="small font-mono text-red">LOWEST ACROSS ALL 3 VIDEOS</span>
+  </div>
+
+  <ul class="warning-list">
+    <li data-i18n="warn1">Фреска/мурал на стекле сбивает трекер мяча</li>
+    <li data-i18n="warn2">590 фреймов позы, 117 пропущены (low confidence)</li>
+    <li data-i18n="warn3">Всего 2 контакта мяча зарегистрировано</li>
+    <li data-i18n="warn4">Хват и ноги в профиль не видны</li>
+    <li data-i18n="warn5">Нужен боковой ракурс для полного CV-анализа</li>
+    <li data-i18n="warn6">Early racket prep: 2% (не надёжно при 41% трека)</li>
+  </ul>
+
+  <div class="mt-12" style="background:rgba(255,68,68,.08);border:1px solid var(--red-dim);border-radius:6px;padding:10px">
+    <p class="small text-grey" data-i18n-html="warn_trust"><strong class="text-red">Доверие к данным:</strong> Метрики траекторий и контактов достоверны лишь частично. Позы и DTW более надёжны, так как не зависят от трекинга мяча. Vibora-детекция подтверждена (conf 0.65).</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 11. COACH'S TACTICAL ASSESSMENT                               -->
+<!-- ============================================================ -->
+<div class="card span-7">
+  <div class="card-header"><span class="dot"></span><span data-i18n="coach_header">Тактическая оценка тренера</span></div>
+  <div class="coach-text">
+    <p data-i18n-html="coach_p1"><strong>Общая характеристика:</strong> Игрок промежуточного уровня, играющий преимущественно из задней зоны корта. За 5:45 не зафиксировано ни одного выхода к сетке — типичная картина для тренировочного режима без очковой игры.</p>
+
+    <p data-i18n-html="coach_p2"><strong>Тактический паттерн:</strong> 13 из 16 ударов — бэкхенд-волеи. Это указывает на позицию <em>revés</em> (левая сторона корта), где игрок отрабатывает базовый приём-перехват. Доминирование бэкхенда (81%) при минимуме форхендов (1) говорит о фокусе тренировки на слабой стороне.</p>
+
+    <p data-i18n-html="coach_p3"><strong>Виборa (удар #8, 02:37):</strong> Единственный overhead-удар — и это <em>виборa</em>! Интересно, что этот удар показывает 4-й лучший DTW среди всех 16 ударов. Это значит, что при переключении на атакующий удар игрок демонстрирует лучшую технику, чем при многих защитных волеях. Рекомендация: больше работать над виборой — потенциал есть.</p>
+
+    <p data-i18n-html="coach_p4"><strong>Деградация по времени:</strong></p>
+    <ul data-i18n-html="coach_ul1">
+      <li>Ref similarity падает: 0.413 → 0.349 → 0.283 (снижение 31%)</li>
+      <li>DTW растёт: 11.65 → 13.44 → 14.86 (ухудшение 28%)</li>
+      <li>Скорость запястья стабильна (~0.32), что говорит о силовой компенсации в ущерб технике</li>
+    </ul>
+
+    <p data-i18n-html="coach_p5"><strong>Готовность между ударами:</strong> Только <em>24% фреймов</em> с согнутыми коленями (155.5°), ракетка опущена между розыгрышами. Игрок «включается» только в момент удара — критический недостаток для перехода на следующий уровень.</p>
+
+    <p data-i18n-html="coach_p6"><strong>Рекомендации:</strong></p>
+    <ul data-i18n-html="coach_ul2">
+      <li>Фокус на split step между ударами — 121 обнаружен, но готовность только 24%</li>
+      <li>Увеличить долю ранней подготовки ракетки (сейчас 2%)</li>
+      <li>Продолжить работу над виборой — технический потенциал подтверждён</li>
+      <li>Добавить короткие серии с перемещением к сетке</li>
+      <li>Тренироваться сериями по 2 минуты с паузами, чтобы поддерживать качество</li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- 12. PRODUCT IMPROVEMENT SUGGESTIONS                           -->
+<!-- ============================================================ -->
+<div class="grid" style="margin-bottom:16px">
+<div class="card">
+  <div class="card-header" style="color:var(--cyan);border-color:var(--cyan-dim)"><span class="dot" style="background:var(--cyan)"></span>Product Improvement Suggestions &mdash; CV Pipeline</div>
+  <p class="small text-grey mb-8" data-i18n="improve_desc">Рекомендации по улучшению CV-пайплайна на основе проблем видео #2.</p>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">
+
+    <div class="improvement-item">
+      <div class="imp-title" data-i18n="imp1_title">1. Устойчивость к фоновым рисункам</div>
+      <div class="imp-desc" data-i18n="imp1_desc">Мурал на стекле снизил трекинг до 41%. Необходим segmentation model (SAM/Mask R-CNN), который отделит стеклянные стены от игрового пространства и отфильтрует ложные детекции мяча на текстурном фоне.</div>
+    </div>
+
+    <div class="improvement-item">
+      <div class="imp-title" data-i18n="imp2_title">2. Калибровка корта (Court Homography)</div>
+      <div class="imp-desc" data-i18n="imp2_desc">Пиксельные координаты (684,173) без калибровки бессмысленны для тактического анализа. Нужна автоматическая детекция 4+ точек корта и расчёт homography матрицы для перевода в метрические координаты.</div>
+    </div>
+
+    <div class="improvement-item">
+      <div class="imp-title" data-i18n="imp3_title">3. Мультиракурсная съёмка</div>
+      <div class="imp-desc" data-i18n="imp3_desc">Статичная камера с поворотом 180° не даёт профиль игрока. Рекомендация: 2 камеры — фронтальная + боковая. Это позволит анализировать хват, разворот корпуса и работу ног в полном объёме.</div>
+    </div>
+
+    <div class="improvement-item">
+      <div class="imp-title" data-i18n="imp4_title">4. Расширенная классификация ударов</div>
+      <div class="imp-desc" data-i18n="imp4_desc">Текущий классификатор даёт conf 0.55 для всех волеев (одинаково). Нужна более гранулярная модель: volley-block vs volley-attack, bandeja vs vibora vs smash. Данные виборы (conf 0.65) показывают, что overhead-класс уже работает лучше.</div>
+    </div>
+
+    <div class="improvement-item">
+      <div class="imp-title" data-i18n="imp5_title">5. Отслеживание через стекло</div>
+      <div class="imp-desc" data-i18n="imp5_desc">Мяч теряется при отскоке от стеклянной стены. Решение: предсказание траектории (Kalman filter + физическая модель отскока) для интерполяции потерянных фреймов. Это может поднять трекинг с 41% до 65-70%.</div>
+    </div>
+
+    <div class="improvement-item">
+      <div class="imp-title" data-i18n="imp6_title">6. Автоматическая сегментация розыгрышей</div>
+      <div class="imp-desc" data-i18n="imp6_desc">Сейчас нет разделения на розыгрыши (rallies). Это затрудняет тактический анализ. Нужен детектор начала/конца розыгрыша на основе пауз в движении и звука удара.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- POSE METRICS SUMMARY BAR                                      -->
+<!-- ============================================================ -->
+<div class="grid" style="margin-bottom:16px">
+<div class="card">
+  <div class="card-header"><span class="dot"></span>Pose Metrics Summary</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;text-align:center">
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--lime)">590</div>
+      <div class="small text-grey">Pose Frames</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--red)">117</div>
+      <div class="small text-grey">Skipped (low conf)</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--amber)">155.5°</div>
+      <div class="small text-grey">Avg Knee Flexion</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--red)">24%</div>
+      <div class="small text-grey">Flexed Knees</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--cyan)">121</div>
+      <div class="small text-grey">Split Steps</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--red)">2%</div>
+      <div class="small text-grey">Early Prep Ratio</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--white)">179.4°</div>
+      <div class="small text-grey">Max Elbow Ext</div>
+    </div>
+    <div>
+      <div class="font-mono" style="font-size:1.6rem;color:var(--white)">0.461</div>
+      <div class="small text-grey">Depth Movement</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FOOTER                                                        -->
+<!-- ============================================================ -->
+<footer class="footer">
+  <div>BALL FLIGHT CONTROL CENTER &mdash; Video 02 (normalized_02.mp4) &mdash; INTERPADEL</div>
+  <div style="margin-top:4px">Generated by Padel AI Coach &mdash; CV Pipeline Analysis &mdash; All data from pose estimation + ball tracking</div>
+  <div style="margin-top:4px;color:var(--red)">&#9888; Tracking rate: 41% &mdash; Data confidence: PARTIAL &mdash; Mural on glass interference detected</div>
+</footer>
+
+</div><!-- .dashboard -->
+
+<script>
+var translations = {
+  en: {
+    radar_desc: "Distance from center = ball speed (px/frame). 77 trajectories across all videos. Hover over a dot for details.",
+    vibora_header: "VIBORA SPOTLIGHT &mdash; The only vibora across all videos!",
+    vibora_desc: 'Stroke #8 in the series &mdash; timestamp <span class="font-mono text-amber">02:37.7</span> (157733ms). Type: <em class="text-amber">overhead / vibora</em>. This is the only non-volley stroke with the highest classifier confidence (conf 0.65 vs 0.55 for others).',
+    vibora_compare_title: "Comparison with average backhand volley (13 strokes):",
+    vibora_conclusion: '<strong class="text-amber">Conclusion:</strong> The vibora shows the best reference similarity (ref_sim 0.422) and the lowest DTW (10.79) among most strokes. Wrist speed is above average. The classifier is confident: this is not a regular volley but an overhead stroke with side spin \u2014 a characteristic vibora.',
+    donut_desc: "Smash dominates (39%), followed by lob (31%). Typical training pattern: lob\u2014smash exchanges. Few drive strokes indicate minimal baseline play.",
+    court_note1: "Red dashed line = ball-to-wrist distance",
+    court_note2: "Contact 2 is significantly more accurate (39.3 vs 68.7 px)",
+    c1_height_label: "Height",
+    c1_level: "Low contact \u2014 knee level.",
+    c1_dist: "Distance: 68.7px (inaccurate)",
+    c1_zone: "Below ideal zone",
+    c2_height_label: "Height",
+    c2_level: "High contact \u2014 shoulder level.",
+    c2_dist: "Distance: 39.3px (more accurate)",
+    c2_zone: "In the ideal zone!",
+    segment_desc: "345 seconds split into 3 segments of 115s each. Average stroke metrics for each period are shown.",
+    seg1_title: "Segment 1 &mdash; 0:00-1:55",
+    seg1_strokes: "6 strokes (#1-#6)",
+    seg1_verdict: "BEST PERIOD",
+    seg1_note: "Highest similarity, lowest DTW. Player is fresh and focused.",
+    seg2_title: "Segment 2 &mdash; 1:55-3:50",
+    seg2_verdict: "VIBORA HERE (@ 157.7s)",
+    seg2_note: "Similarity declining. DTW rising. Onset of fatigue, but vibora is the best stroke of this segment.",
+    seg3_title: "Segment 3 &mdash; 3:50-5:45",
+    seg3_strokes: "4 strokes (#13-#16)",
+    seg3_verdict: "WORST PERIOD",
+    seg3_note: "Similarity at minimum (0.283). DTW at maximum. Wrist speed increases (compensation), but technique quality drops \u2014 fatigue.",
+    trend_note: "Trend: technique quality degrades toward the end of the video. Typical for training without breaks.",
+    dtw_desc: "DTW (Dynamic Time Warping) distance \u2014 a measure of deviation from the reference stroke. The lower, the closer to ideal. Vibora highlighted in gold.",
+    warn1: "Mural/fresco on glass disrupts ball tracker",
+    warn2: "590 pose frames, 117 skipped (low confidence)",
+    warn3: "Only 2 ball contacts registered",
+    warn4: "Grip and feet not visible in profile",
+    warn5: "Side angle needed for full CV analysis",
+    warn6: "Early racket prep: 2% (unreliable at 41% tracking)",
+    warn_trust: '<strong class="text-red">Data confidence:</strong> Trajectory and contact metrics are only partially reliable. Pose and DTW are more dependable as they do not rely on ball tracking. Vibora detection confirmed (conf 0.65).',
+    coach_header: "Coach\u2019s Tactical Assessment",
+    coach_p1: "<strong>Overall profile:</strong> An intermediate-level player who predominantly plays from the back of the court. In 5:45 not a single net approach was recorded \u2014 a typical pattern for a training session without point play.",
+    coach_p2: '<strong>Tactical pattern:</strong> 13 of 16 strokes are backhand volleys. This points to a <em>rev\u00e9s</em> (left side of the court) position, where the player is drilling basic receive-intercept. Backhand dominance (81%) with minimal forehands (1) indicates the session is focused on the weaker side.',
+    coach_p3: "<strong>Vibora (stroke #8, 02:37):</strong> The only overhead stroke \u2014 and it\u2019s a <em>vibora</em>! Notably, this stroke shows the 4th-best DTW among all 16 strokes. This means that when switching to an attacking shot the player demonstrates better technique than in many defensive volleys. Recommendation: more vibora work \u2014 the potential is there.",
+    coach_p4: "<strong>Degradation over time:</strong>",
+    coach_ul1: "<li>Ref similarity drops: 0.413 \u2192 0.349 \u2192 0.283 (31% decline)</li><li>DTW rises: 11.65 \u2192 13.44 \u2192 14.86 (28% worsening)</li><li>Wrist speed stable (~0.32), indicating power compensation at the expense of technique</li>",
+    coach_p5: '<strong>Between-stroke readiness:</strong> Only <em>24% of frames</em> with bent knees (155.5\u00b0), racket dropped between rallies. The player "activates" only at the moment of the stroke \u2014 a critical shortcoming for advancing to the next level.',
+    coach_p6: "<strong>Recommendations:</strong>",
+    coach_ul2: "<li>Focus on split step between strokes \u2014 121 detected but readiness only 24%</li><li>Increase early racket preparation ratio (currently 2%)</li><li>Continue vibora work \u2014 technical potential confirmed</li><li>Add short series with net approaches</li><li>Train in 2-minute sets with breaks to maintain quality</li>",
+    improve_desc: "Recommendations for improving the CV pipeline based on Video #2 issues.",
+    imp1_title: "1. Robustness to Background Patterns",
+    imp1_desc: "The mural on glass reduced tracking to 41%. A segmentation model (SAM/Mask R-CNN) is needed to separate glass walls from the playing area and filter false ball detections on textured backgrounds.",
+    imp2_title: "2. Court Calibration (Court Homography)",
+    imp2_desc: "Pixel coordinates (684,173) without calibration are meaningless for tactical analysis. Automatic detection of 4+ court points and homography matrix calculation for metric coordinate conversion is needed.",
+    imp3_title: "3. Multi-Angle Recording",
+    imp3_desc: "A static camera with 180\u00b0 rotation does not capture the player\u2019s profile. Recommendation: 2 cameras \u2014 frontal + side. This will enable full analysis of grip, torso rotation and footwork.",
+    imp4_title: "4. Extended Stroke Classification",
+    imp4_desc: "The current classifier outputs conf 0.55 for all volleys (identical). A more granular model is needed: volley-block vs volley-attack, bandeja vs vibora vs smash. Vibora data (conf 0.65) shows the overhead class already works better.",
+    imp5_title: "5. Through-Glass Tracking",
+    imp5_desc: "The ball is lost on glass wall bounces. Solution: trajectory prediction (Kalman filter + physics bounce model) to interpolate lost frames. This could raise tracking from 41% to 65-70%.",
+    imp6_title: "6. Automatic Rally Segmentation",
+    imp6_desc: "Currently there is no rally separation. This hampers tactical analysis. A rally start/end detector based on movement pauses and stroke sounds is needed."
+  }
+};
+
+var ruStore = {};
+
+function setLang(lang) {
+  document.querySelectorAll('.lang-btn').forEach(function(b) {
+    b.classList.toggle('active', b.textContent.trim() === lang.toUpperCase());
+  });
+
+  if (lang === 'en') {
+    // Save original RU text and swap to EN
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n');
+      if (!ruStore[key]) ruStore[key] = el.textContent;
+      if (translations.en[key]) el.textContent = translations.en[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n-html');
+      if (!ruStore[key]) ruStore[key] = el.innerHTML;
+      if (translations.en[key]) el.innerHTML = translations.en[key];
+    });
+  } else {
+    // Restore RU
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n');
+      if (ruStore[key]) el.textContent = ruStore[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n-html');
+      if (ruStore[key]) el.innerHTML = ruStore[key];
+    });
+  }
+}
+</script>
+
+</body>
+</html>

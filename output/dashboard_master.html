@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Training Session Intelligence Report — Padel AI Coach</title>
+<style>
+:root {
+  --bg: #111111;
+  --bg2: #1a1a1a;
+  --card: #1e1e1e;
+  --card2: #252525;
+  --border: #333333;
+  --gold: #e8a838;
+  --gold-dim: #a07228;
+  --gold-glow: rgba(232,168,56,0.15);
+  --ink: #fafafa;
+  --muted: #999999;
+  --teal: #2d8f8f;
+  --teal-dim: #1d6363;
+  --coral: #e74c3c;
+  --coral-dim: #a33528;
+  --green: #27ae60;
+  --green-dim: #1d7a43;
+  --blue: #3498db;
+  --purple: #9b59b6;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+
+/* ── NAV ── */
+nav.topnav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(17,17,17,0.92); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  transition: box-shadow .3s;
+}
+nav.topnav.scrolled { box-shadow: 0 2px 24px rgba(0,0,0,0.5); }
+.nav-inner {
+  max-width: 1320px; margin: 0 auto;
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 24px; overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-inner::-webkit-scrollbar { display: none; }
+.nav-brand { color: var(--gold); font-weight: 800; font-size: 14px; white-space: nowrap; padding: 14px 12px 14px 0; border-right: 1px solid var(--border); margin-right: 8px; letter-spacing: 1px; text-transform: uppercase; }
+nav a { color: var(--muted); text-decoration: none; font-size: 12.5px; padding: 8px 10px; border-radius: var(--radius-sm); white-space: nowrap; transition: all .2s; }
+nav a:hover { color: var(--ink); background: var(--card2); }
+nav a.active { color: var(--gold); }
+.nav-divider { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+.nav-video-link { color: var(--teal) !important; font-weight: 600; }
+.nav-video-link:hover { color: #3ab8b8 !important; }
+
+/* ── LAYOUT ── */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px 100px; }
+section { margin-top: 56px; }
+.sec-label { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.sec-label .num { font-size: 11px; font-weight: 800; color: var(--bg); background: var(--gold); border-radius: 6px; padding: 3px 10px; letter-spacing: 1px; }
+.sec-label h2 { font-size: 22px; font-weight: 700; }
+.sec-label .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; margin-left: auto; }
+
+/* ── CARDS ── */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+.card-title { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.card-value { font-size: 32px; font-weight: 800; color: var(--gold); line-height: 1.1; }
+.card-value .unit { font-size: 14px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+.card-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* ── GRIDS ── */
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 14px; }
+@media(max-width:1100px) { .grid-4 { grid-template-columns: repeat(2,1fr); } }
+@media(max-width:900px) { .grid-3 { grid-template-columns: 1fr; } }
+@media(max-width:700px) { .grid-4,.grid-2 { grid-template-columns: 1fr; } }
+
+/* ── HERO ── */
+.hero {
+  padding: 80px 24px 56px;
+  background: linear-gradient(180deg, rgba(232,168,56,0.08) 0%, transparent 70%), var(--bg);
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; top: -200px; right: -100px;
+  width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(45,143,143,0.08), transparent 70%);
+}
+.hero-inner { max-width: 1320px; margin: 0 auto; position: relative; }
+.hero-tag { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 999px; padding: 6px 16px; margin-bottom: 20px; }
+.hero h1 { font-size: 42px; font-weight: 800; line-height: 1.15; max-width: 800px; }
+.hero h1 .gold { color: var(--gold); }
+.hero-desc { color: var(--muted); font-size: 16px; margin-top: 14px; max-width: 700px; line-height: 1.7; }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 32px; }
+.hero-stat { padding: 16px 20px; background: rgba(30,30,30,0.7); border: 1px solid var(--border); border-radius: var(--radius); backdrop-filter: blur(8px); }
+.hero-stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.hero-stat .val { font-size: 24px; font-weight: 800; color: var(--gold); margin-top: 4px; }
+
+/* ── COMPARISON MATRIX ── */
+.matrix-row { display: grid; grid-template-columns: 180px repeat(3,1fr) 1fr; gap: 0; border-bottom: 1px solid var(--border); }
+.matrix-row.header { background: var(--card2); border-radius: var(--radius) var(--radius) 0 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.matrix-row.header .matrix-cell { border-bottom: 2px solid var(--gold-dim); }
+.matrix-cell { padding: 12px 16px; display: flex; align-items: center; border-right: 1px solid var(--border); font-size: 14px; }
+.matrix-cell:last-child { border-right: none; }
+.matrix-cell.metric-name { color: var(--muted); font-size: 13px; font-weight: 600; }
+.matrix-cell .bar-mini { height: 6px; border-radius: 3px; background: var(--card2); flex: 1; margin-left: 10px; overflow: hidden; position: relative; }
+.matrix-cell .bar-mini i { display: block; height: 100%; border-radius: 3px; }
+.combined-cell { background: rgba(232,168,56,0.05); font-weight: 700; color: var(--gold); }
+
+/* ── BARS / CHARTS ── */
+.bar-track { height: 10px; background: var(--card2); border-radius: 5px; overflow: hidden; border: 1px solid var(--border); }
+.bar-fill { height: 100%; border-radius: 5px; transition: width 0.8s ease; }
+.bar-gold { background: linear-gradient(90deg, var(--gold-dim), var(--gold)); }
+.bar-teal { background: linear-gradient(90deg, var(--teal-dim), var(--teal)); }
+.bar-coral { background: linear-gradient(90deg, var(--coral-dim), var(--coral)); }
+.bar-green { background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--border); }
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+tr:last-child td { border-bottom: none; }
+
+/* ── ALERT CARD ── */
+.alert { border-radius: var(--radius); padding: 20px; border: 1px solid; }
+.alert-danger { background: rgba(231,76,60,0.08); border-color: var(--coral-dim); }
+.alert-warn { background: rgba(232,168,56,0.08); border-color: var(--gold-dim); }
+.alert-info { background: rgba(45,143,143,0.08); border-color: var(--teal-dim); }
+.alert-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+/* ── PILL / BADGE ── */
+.pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px; }
+.pill-gold { background: var(--gold); color: var(--bg); }
+.pill-coral { background: var(--coral); color: #fff; }
+.pill-teal { background: var(--teal); color: #fff; }
+.pill-green { background: var(--green); color: #fff; }
+.pill-muted { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+
+/* ── TIMELINE ── */
+.timeline { position: relative; padding-left: 32px; }
+.timeline::before { content: ''; position: absolute; left: 12px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.timeline-item { position: relative; margin-bottom: 28px; }
+.timeline-item::before { content: ''; position: absolute; left: -26px; top: 6px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); background: var(--bg); }
+.timeline-item.done::before { background: var(--gold); }
+.timeline-week { font-size: 12px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.timeline-content { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 18px; }
+.timeline-content h4 { font-size: 14px; margin-bottom: 6px; }
+.timeline-content p { font-size: 13px; color: var(--muted); }
+
+/* ── ROADMAP CARD ── */
+.roadmap-item { display: flex; gap: 16px; align-items: flex-start; padding: 18px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; }
+.roadmap-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.roadmap-item h4 { font-size: 14px; margin-bottom: 4px; }
+.roadmap-item p { font-size: 13px; color: var(--muted); }
+
+/* ── FOOTER ── */
+footer { margin-top: 80px; padding: 32px 0; border-top: 1px solid var(--border); }
+footer p { font-size: 12px; color: var(--muted); }
+footer a { color: var(--teal); text-decoration: none; }
+
+/* ── SVG ── */
+svg text { font-family: var(--font); }
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px) {
+  .hero h1 { font-size: 28px; }
+  .hero-stats { gap: 12px; }
+  .hero-stat { padding: 12px 14px; }
+  .hero-stat .val { font-size: 18px; }
+  .matrix-row { grid-template-columns: 120px repeat(3,1fr) 1fr; font-size: 12px; }
+  .matrix-cell { padding: 8px 10px; }
+  section { margin-top: 36px; }
+}
+
+/* ── DONUT LABEL ── */
+.donut-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.donut-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.donut-legend-item .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+/* ── ISSUE ROW ── */
+.issue-row { display: grid; grid-template-columns: 48px 1fr; gap: 14px; padding: 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; }
+.issue-rank { font-size: 20px; font-weight: 900; background: var(--coral); color: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.issue-row h4 { font-size: 14px; margin-bottom: 4px; }
+.issue-row .desc { font-size: 13px; color: var(--muted); }
+.issue-row .drill-tag { display: inline-block; margin-top: 8px; padding: 4px 10px; border: 1px dashed var(--teal); border-radius: 6px; font-size: 12px; color: var(--teal); }
+
+/* ── COMPARISON STRIP ── */
+.cmp-strip { display: flex; gap: 2px; border-radius: var(--radius-sm); overflow: hidden; height: 28px; }
+.cmp-strip div { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: #fff; }
+
+/* ── HEATMAP CELL ── */
+.hm-grid { display: flex; flex-wrap: wrap; gap: 3px; }
+.hm-cell { width: 22px; height: 22px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 7px; color: rgba(255,255,255,0.6); cursor: default; }
+.hm-cell:hover { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+/* ── WRIST BOX PLOT ── */
+.box-plot-row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.box-plot-row:last-child { border-bottom: none; }
+.box-label { width: 80px; font-size: 13px; color: var(--muted); flex-shrink: 0; }
+
+/* ── ANIMATED PULSE ── */
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.pulse { animation: pulse 2s ease-in-out infinite; }
+
+/* ── LANG SWITCH ── */
+.lang-switch{position:fixed;top:12px;right:12px;z-index:10000;display:flex;gap:0;border-radius:6px;overflow:hidden;border:1px solid var(--border);font-family:var(--mono);font-size:.75rem}
+.lang-btn{padding:6px 14px;background:var(--card);color:var(--ink);border:none;cursor:pointer;transition:background .2s,color .2s;font-family:var(--mono);font-size:.75rem}
+.lang-btn.active{background:var(--gold);color:#000;font-weight:700}
+.lang-btn:hover:not(.active){background:var(--bg2)}
+</style>
+</head>
+<body>
+
+<div class="lang-switch">
+  <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+
+<!-- ====== NAVIGATION ====== -->
+<nav class="topnav" id="topnav">
+<div class="nav-inner">
+  <span class="nav-brand">Padel AI</span>
+  <a href="#hero" data-i18n="nav_overview">Обзор</a>
+  <a href="#dashboards" data-i18n="nav_dashboards">Дашборды</a>
+  <a href="#comparison" data-i18n="nav_comparison">Сравнение</a>
+  <a href="#strokes" data-i18n="nav_strokes">Удары</a>
+  <a href="#quality" data-i18n="nav_quality">Качество</a>
+  <a href="#ball" data-i18n="nav_ball">Мяч</a>
+  <a href="#prep" data-i18n="nav_prep">Подготовка</a>
+  <a href="#injury" data-i18n="nav_injury">Травмы</a>
+  <a href="#plan" data-i18n="nav_plan">План</a>
+  <a href="#roadmap">Roadmap</a>
+</div>
+</nav>
+
+<!-- ====== HERO ====== -->
+<div class="hero" id="hero">
+<div class="hero-inner">
+  <div class="hero-tag">Training Session Intelligence Report</div>
+  <h1 data-i18n-html="hero_title">Полный анализ <span class="gold">тренировочной сессии</span></h1>
+  <p class="hero-desc" data-i18n="hero_desc">Синтез данных трёх видеозаписей тренировки в INTERPADEL. 2298 кадров позы, 54 удара, 77 траекторий мяча — все метрики объединены в единый аналитический отчёт.</p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="label" data-i18n="hero_total_time">Общее время</div>
+      <div class="val">17:31</div>
+    </div>
+    <div class="hero-stat">
+      <div class="label" data-i18n="hero_pose_frames">Кадры позы</div>
+      <div class="val">2 298</div>
+    </div>
+    <div class="hero-stat">
+      <div class="label" data-i18n="hero_strokes">Удары</div>
+      <div class="val">54</div>
+    </div>
+    <div class="hero-stat">
+      <div class="label">Split steps</div>
+      <div class="val">484</div>
+    </div>
+    <div class="hero-stat">
+      <div class="label" data-i18n="hero_tracking">Трекинг</div>
+      <div class="val">58%</div>
+    </div>
+    <div class="hero-stat">
+      <div class="label" data-i18n="hero_level">Уровень</div>
+      <div class="val" style="color:var(--coral)">Intermediate</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="wrap">
+
+<!-- ====== 1. VIDEO COMPARISON MATRIX ====== -->
+<section id="comparison">
+<div class="sec-label">
+  <span class="num">01</span>
+  <h2 data-i18n="sec01_title">Сравнительная матрица видео</h2>
+  <span class="tag" data-i18n="sec01_tag">3 клипа</span>
+</div>
+
+<div class="card" style="padding:0; overflow-x:auto;">
+  <!-- Header -->
+  <div class="matrix-row header">
+    <div class="matrix-cell" data-i18n="matrix_metric">Метрика</div>
+    <div class="matrix-cell" data-i18n="matrix_v0">Видео 0</div>
+    <div class="matrix-cell" data-i18n="matrix_v1">Видео 1</div>
+    <div class="matrix-cell" data-i18n="matrix_v2">Видео 2</div>
+    <div class="matrix-cell combined-cell" data-i18n="matrix_total">Итого</div>
+  </div>
+  <!-- Rows -->
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_duration">Длительность</div>
+    <div class="matrix-cell">340с (5:40)</div>
+    <div class="matrix-cell">366с (6:06)</div>
+    <div class="matrix-cell">345с (5:45)</div>
+    <div class="matrix-cell combined-cell">1051с (17:31)</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_tracking">Трекинг</div>
+    <div class="matrix-cell">64% <div class="bar-mini"><i style="width:64%;background:var(--gold)"></i></div></div>
+    <div class="matrix-cell">68% <div class="bar-mini"><i style="width:68%;background:var(--gold)"></i></div></div>
+    <div class="matrix-cell">41% <div class="bar-mini"><i style="width:41%;background:var(--coral)"></i></div></div>
+    <div class="matrix-cell combined-cell">58%</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_pose_frames">Кадры позы</div>
+    <div class="matrix-cell">880</div>
+    <div class="matrix-cell">828</div>
+    <div class="matrix-cell">590</div>
+    <div class="matrix-cell combined-cell">2 298</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_avg_knee">Среднее колено</div>
+    <div class="matrix-cell"><span style="color:var(--gold)">153.6°</span></div>
+    <div class="matrix-cell"><span style="color:var(--coral)">161.4°</span></div>
+    <div class="matrix-cell"><span style="color:var(--gold)">155.5°</span></div>
+    <div class="matrix-cell combined-cell">157.4°</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_bent_knees">Согнуты колени %</div>
+    <div class="matrix-cell"><span style="color:var(--green)">25%</span></div>
+    <div class="matrix-cell"><span style="color:var(--coral)">14%</span></div>
+    <div class="matrix-cell"><span style="color:var(--gold)">24%</span></div>
+    <div class="matrix-cell combined-cell">~20%</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name">Split steps</div>
+    <div class="matrix-cell">139</div>
+    <div class="matrix-cell">224</div>
+    <div class="matrix-cell">121</div>
+    <div class="matrix-cell combined-cell">484</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_early_prep">Ранняя подготовка</div>
+    <div class="matrix-cell"><span style="color:var(--coral)">2%</span></div>
+    <div class="matrix-cell"><span style="color:var(--coral)">0%</span></div>
+    <div class="matrix-cell"><span style="color:var(--coral)">2%</span></div>
+    <div class="matrix-cell combined-cell" style="color:var(--coral)">1%</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_max_elbow">Макс. локоть</div>
+    <div class="matrix-cell"><span style="color:var(--coral)">179.4°</span></div>
+    <div class="matrix-cell"><span style="color:var(--coral)">179.4°</span></div>
+    <div class="matrix-cell"><span style="color:var(--coral)">179.4°</span></div>
+    <div class="matrix-cell combined-cell" style="color:var(--coral)">179.4°</div>
+  </div>
+  <div class="matrix-row">
+    <div class="matrix-cell metric-name" data-i18n="matrix_strokes">Удары</div>
+    <div class="matrix-cell">21</div>
+    <div class="matrix-cell">17</div>
+    <div class="matrix-cell">16</div>
+    <div class="matrix-cell combined-cell">54</div>
+  </div>
+  <div class="matrix-row" style="border-radius:0 0 var(--radius) var(--radius)">
+    <div class="matrix-cell metric-name">Depth proxy</div>
+    <div class="matrix-cell">0.467</div>
+    <div class="matrix-cell">0.401</div>
+    <div class="matrix-cell">0.461</div>
+    <div class="matrix-cell combined-cell">0.485</div>
+  </div>
+</div>
+</section>
+
+<!-- ====== 2. KNEE FLEXION TREND ====== -->
+<section id="dashboards">
+<div class="sec-label">
+  <span class="num">02</span>
+  <h2 data-i18n="sec02_title">Дашборды</h2>
+  <span class="tag" data-i18n="sec02_tag">6 отчётов</span>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+
+  <a href="dashboard_video_00.html" class="card" style="text-decoration:none;border-color:#00d4ff;transition:transform .15s,box-shadow .15s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 24px rgba(0,212,255,0.2)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="background:#00d4ff;color:#000;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px">V0</span>
+      <span style="color:#00d4ff;font-weight:700;font-size:14px">Biomechanical X-Ray</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0" data-i18n="dash_v0_desc">Биомеханика тела: углы суставов, риск травм локтя, распределение hip drop, контактные точки мяча</p>
+    <div style="margin-top:12px;color:#00d4ff;font-size:12px;font-weight:600" data-i18n-html="dash_open">Открыть &rarr;</div>
+  </a>
+
+  <a href="dashboard_video_01.html" class="card" style="text-decoration:none;border-color:#6c5ce7;transition:transform .15s,box-shadow .15s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 24px rgba(108,92,231,0.2)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="background:#6c5ce7;color:#fff;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px">V1</span>
+      <span style="color:#6c5ce7;font-weight:700;font-size:14px">Stroke DNA Profiler</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0" data-i18n="dash_v1_desc">ДНК ударов: доминирование бэкхенда, 0% ранней подготовки, сравнение с партнёром, velocity heatmap</p>
+    <div style="margin-top:12px;color:#6c5ce7;font-size:12px;font-weight:600" data-i18n-html="dash_open">Открыть &rarr;</div>
+  </a>
+
+  <a href="dashboard_video_02.html" class="card" style="text-decoration:none;border-color:#ffc107;transition:transform .15s,box-shadow .15s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 24px rgba(255,193,7,0.2)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="background:#ffc107;color:#000;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px">V2</span>
+      <span style="color:#ffc107;font-weight:700;font-size:14px">Ball Flight Control</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0" data-i18n="dash_v2_desc">Радар траекторий мяча, вибора в центре внимания, скорости по типам, карта контактов на корте</p>
+    <div style="margin-top:12px;color:#ffc107;font-size:12px;font-weight:600" data-i18n-html="dash_open">Открыть &rarr;</div>
+  </a>
+
+  <a href="coaching_dashboard_video_00.html" class="card" style="text-decoration:none;border-color:var(--border);transition:transform .15s,box-shadow .15s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 24px rgba(45,143,143,0.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="background:var(--teal);color:#fff;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px">V0</span>
+      <span style="color:var(--teal);font-weight:700;font-size:14px">CV Pipeline Report</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0" data-i18n="dash_cv0_desc">Автоматический отчёт S6/S7: 6 доменов анализа, ошибки из coach review, evidence-кадры</p>
+    <div style="margin-top:12px;color:var(--teal);font-size:12px;font-weight:600" data-i18n-html="dash_open">Открыть &rarr;</div>
+  </a>
+
+  <a href="coaching_dashboard_video_01.html" class="card" style="text-decoration:none;border-color:var(--border);transition:transform .15s,box-shadow .15s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 24px rgba(45,143,143,0.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="background:var(--teal);color:#fff;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px">V1</span>
+      <span style="color:var(--teal);font-weight:700;font-size:14px">CV Pipeline Report</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0" data-i18n="dash_cv1_desc">Автоматический отчёт S6/S7: контраст с партнёром, нулевая подготовка, рекомендации тренера</p>
+    <div style="margin-top:12px;color:var(--teal);font-size:12px;font-weight:600" data-i18n-html="dash_open">Открыть &rarr;</div>
+  </a>
+
+  <a href="coaching_dashboard_video_02.html" class="card" style="text-decoration:none;border-color:var(--border);transition:transform .15s,box-shadow .15s;cursor:pointer" onmouseover="this.style.transform='translateY(-4px)';this.style.boxShadow='0 8px 24px rgba(45,143,143,0.15)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <span style="background:var(--teal);color:#fff;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px">V2</span>
+      <span style="color:var(--teal);font-weight:700;font-size:14px">CV Pipeline Report</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:0" data-i18n="dash_cv2_desc">Автоматический отчёт S6/S7: трекинг 41%, мурал на стекле, ограничения ракурса</p>
+    <div style="margin-top:12px;color:var(--teal);font-size:12px;font-weight:600" data-i18n-html="dash_open">Открыть &rarr;</div>
+  </a>
+
+</div>
+
+<style>
+@media(max-width:900px) { #dashboards .card { min-width:0; } #dashboards > div { grid-template-columns: 1fr !important; } }
+@media(min-width:901px) and (max-width:1100px) { #dashboards > div { grid-template-columns: repeat(2,1fr) !important; } }
+</style>
+</section>
+
+<!-- ====== 3. STROKE DISTRIBUTION ====== -->
+<section id="strokes">
+<div class="sec-label">
+  <span class="num">03</span>
+  <h2 data-i18n="sec03_title">Распределение ударов</h2>
+  <span class="tag" data-i18n="sec03_tag">54 удара</span>
+</div>
+
+<div class="grid-2">
+  <div class="card" style="display:flex;flex-direction:column;align-items:center">
+    <div class="card-title" data-i18n="stroke_types_title">Типы ударов — все видео</div>
+    <!-- Sunburst-style concentric chart -->
+    <svg viewBox="0 0 300 300" style="width:100%;max-width:280px">
+      <!-- Outer ring: per-video breakdown -->
+      <!-- Inner ring: stroke types -->
+      <!-- Center: total -->
+
+      <!-- BG circles -->
+      <circle cx="150" cy="150" r="140" fill="none" stroke="#333" stroke-width="1"/>
+      <circle cx="150" cy="150" r="105" fill="none" stroke="#333" stroke-width="1"/>
+      <circle cx="150" cy="150" r="65" fill="var(--card2)"/>
+
+      <!-- Inner ring: stroke types (r=85, strokeWidth=38) -->
+      <!-- backhand 81.1% = 291.96° start at 0 -->
+      <circle cx="150" cy="150" r="85" fill="none" stroke="#e8a838" stroke-width="38"
+        stroke-dasharray="291.96 360" stroke-dashoffset="0" transform="rotate(-90 150 150)" opacity="0.85"/>
+      <!-- forehand 11.3% = 40.68° start at 291.96 -->
+      <circle cx="150" cy="150" r="85" fill="none" stroke="#2d8f8f" stroke-width="38"
+        stroke-dasharray="40.68 360" stroke-dashoffset="-291.96" transform="rotate(-90 150 150)" opacity="0.85"/>
+      <!-- overhead 3.8% = 13.68° start at 332.64 -->
+      <circle cx="150" cy="150" r="85" fill="none" stroke="#9b59b6" stroke-width="38"
+        stroke-dasharray="13.68 360" stroke-dashoffset="-332.64" transform="rotate(-90 150 150)" opacity="0.85"/>
+      <!-- vibora 1.9% = 6.84° -->
+      <circle cx="150" cy="150" r="85" fill="none" stroke="#e74c3c" stroke-width="38"
+        stroke-dasharray="6.84 360" stroke-dashoffset="-346.32" transform="rotate(-90 150 150)" opacity="0.85"/>
+      <!-- gap ~2% for the remaining (54 vs 53 classified) -->
+
+      <!-- Outer ring: per-video (r=123, strokeWidth=30) -->
+      <!-- V0: 21 strokes = 21/54*360 = 140° -->
+      <circle cx="150" cy="150" r="123" fill="none" stroke="#e8a838" stroke-width="30"
+        stroke-dasharray="140 360" stroke-dashoffset="0" transform="rotate(-90 150 150)" opacity="0.4"/>
+      <!-- V1: 17 strokes = 17/54*360 = 113.3° -->
+      <circle cx="150" cy="150" r="123" fill="none" stroke="#2d8f8f" stroke-width="30"
+        stroke-dasharray="113.3 360" stroke-dashoffset="-140" transform="rotate(-90 150 150)" opacity="0.4"/>
+      <!-- V2: 16 strokes = 16/54*360 = 106.7° -->
+      <circle cx="150" cy="150" r="123" fill="none" stroke="#9b59b6" stroke-width="30"
+        stroke-dasharray="106.7 360" stroke-dashoffset="-253.3" transform="rotate(-90 150 150)" opacity="0.4"/>
+
+      <!-- Center text -->
+      <text x="150" y="142" fill="#e8a838" font-size="28" font-weight="800" text-anchor="middle">54</text>
+      <text x="150" y="162" fill="#999" font-size="11" text-anchor="middle" data-i18n="svg_strokes">ударов</text>
+    </svg>
+
+    <div class="donut-legend" style="margin-top:10px">
+      <div class="donut-legend-item"><div class="swatch" style="background:#e8a838"></div>Backhand 43 (81%)</div>
+      <div class="donut-legend-item"><div class="swatch" style="background:#2d8f8f"></div>Forehand 6 (11%)</div>
+      <div class="donut-legend-item"><div class="swatch" style="background:#9b59b6"></div>Overhead 2 (4%)</div>
+      <div class="donut-legend-item"><div class="swatch" style="background:#e74c3c"></div>Vibora 1 (2%)</div>
+    </div>
+    <div class="donut-legend" style="margin-top:8px">
+      <div class="donut-legend-item"><div class="swatch" style="background:rgba(232,168,56,0.4)"></div>V0: 21</div>
+      <div class="donut-legend-item"><div class="swatch" style="background:rgba(45,143,143,0.4)"></div>V1: 17</div>
+      <div class="donut-legend-item"><div class="swatch" style="background:rgba(155,89,182,0.4)"></div>V2: 16</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title" data-i18n="wrist_speed_title">Скорость кисти по типу удара</div>
+    <table>
+      <thead><tr><th data-i18n="th_type">Тип</th><th data-i18n="th_count">Кол-во</th><th data-i18n="th_avg_wrist">Ср. скорость кисти</th><th>%</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="pill pill-gold">Backhand</span></td>
+          <td>43</td>
+          <td style="font-family:var(--mono)">~0.31</td>
+          <td>
+            <div class="bar-track" style="width:120px"><div class="bar-fill bar-gold" style="width:81%"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-teal">Forehand</span></td>
+          <td>6</td>
+          <td style="font-family:var(--mono)">~0.32</td>
+          <td>
+            <div class="bar-track" style="width:120px"><div class="bar-fill bar-teal" style="width:11.3%"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="pill" style="background:#9b59b6;color:#fff">Overhead</span></td>
+          <td>2</td>
+          <td style="font-family:var(--mono)">~0.35</td>
+          <td>
+            <div class="bar-track" style="width:120px"><div class="bar-fill" style="width:3.8%;background:linear-gradient(90deg,#7d3c98,#9b59b6)"></div></div>
+          </td>
+        </tr>
+        <tr>
+          <td><span class="pill pill-coral">Vibora</span></td>
+          <td>1</td>
+          <td style="font-family:var(--mono)">0.36</td>
+          <td>
+            <div class="bar-track" style="width:120px"><div class="bar-fill bar-coral" style="width:1.9%"></div></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:var(--muted);margin-top:14px" data-i18n="wrist_speed_note">Скорость кисти нормализована к масштабу кадра. Более высокие значения у overhead и vibora соответствуют ожиданиям — агрессивные удары.</p>
+  </div>
+</div>
+</section>
+
+<!-- ====== 4. BACKHAND DOMINANCE ====== -->
+<section id="backhand">
+<div class="sec-label">
+  <span class="num">04</span>
+  <h2 data-i18n="sec04_title">Доминирование бэкхенда</h2>
+  <span class="tag" data-i18n="sec04_tag">81% всех ударов</span>
+</div>
+
+<div class="card">
+  <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+    <div style="flex:0 0 200px;text-align:center">
+      <svg viewBox="0 0 160 160" style="width:160px">
+        <!-- Full ring -->
+        <circle cx="80" cy="80" r="60" fill="none" stroke="#333" stroke-width="16"/>
+        <!-- 81% = 291.6° of circumference 376.99 → 305.36 -->
+        <circle cx="80" cy="80" r="60" fill="none" stroke="#e8a838" stroke-width="16"
+          stroke-dasharray="305.36 376.99" stroke-dashoffset="0" transform="rotate(-90 80 80)"
+          stroke-linecap="round"/>
+        <text x="80" y="74" fill="#e8a838" font-size="30" font-weight="900" text-anchor="middle">81%</text>
+        <text x="80" y="94" fill="#999" font-size="11" text-anchor="middle">backhand</text>
+      </svg>
+    </div>
+    <div style="flex:1;min-width:280px">
+      <h3 style="font-size:18px;margin-bottom:10px" data-i18n="bh_tactical">Тактический анализ</h3>
+      <p style="font-size:14px;color:var(--muted);line-height:1.7" data-i18n-html="bh_analysis"><strong style="color:var(--coral)">81% ударов — бэкхенд.</strong> Это значительно выше нормального распределения для падель-игрока (обычно 50-60%). Причины:
+      </p>
+      <ul style="font-size:13px;color:var(--muted);margin-top:10px;padding-left:20px;line-height:1.8">
+        <li data-i18n-html="bh_reason1"><strong style="color:var(--ink)">Позиция на левой стороне корта</strong> — естественная склонность к бэкхенду</li>
+        <li data-i18n-html="bh_reason2"><strong style="color:var(--ink)">Избегание форхенда</strong> — возможно из-за неуверенности в ударе справа</li>
+        <li data-i18n-html="bh_reason3"><strong style="color:var(--ink)">Ограниченная мобильность</strong> — нет перемещения для выхода на форхенд</li>
+        <li data-i18n-html="bh_reason4"><strong style="color:var(--coral)">Предсказуемость</strong> — соперник может легко читать направление удара</li>
+      </ul>
+      <div class="alert alert-warn" style="margin-top:14px">
+        <div class="alert-title" style="color:var(--gold)" data-i18n="bh_recommendation">Рекомендация</div>
+        <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="bh_rec_text">Включить в тренировочный план работу над форхендом: минимум 30% упражнений на удар справа, смена позиции между ударами, работа ног для выхода на форхенд.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Per-video strip -->
+  <div style="margin-top:20px">
+    <div class="card-title" data-i18n="bh_per_video">Распределение по видео</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:60px;font-size:12px;color:var(--muted)" data-i18n="video_0">Видео 0</span>
+        <div class="cmp-strip" style="flex:1;height:24px">
+          <div style="width:76%;background:var(--gold)" title="BH 76%">BH</div>
+          <div style="width:19%;background:var(--teal)" title="FH 19%">FH</div>
+          <div style="width:5%;background:#9b59b6" title="OH 5%">OH</div>
+        </div>
+        <span style="font-size:11px;color:var(--muted)" data-i18n="strokes_21">21 ударов</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:60px;font-size:12px;color:var(--muted)" data-i18n="video_1">Видео 1</span>
+        <div class="cmp-strip" style="flex:1;height:24px">
+          <div style="width:82%;background:var(--gold)" title="BH 82%">BH</div>
+          <div style="width:12%;background:var(--teal)" title="FH 12%">FH</div>
+          <div style="width:6%;background:#9b59b6" title="OH 6%">OH</div>
+        </div>
+        <span style="font-size:11px;color:var(--muted)" data-i18n="strokes_17">17 ударов</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="width:60px;font-size:12px;color:var(--muted)" data-i18n="video_2">Видео 2</span>
+        <div class="cmp-strip" style="flex:1;height:24px">
+          <div style="width:81%;background:var(--gold)" title="BH 81%">BH</div>
+          <div style="width:6%;background:var(--teal)" title="FH 6%">FH</div>
+          <div style="width:6%;background:#9b59b6" title="OH 6%">OH</div>
+          <div style="width:7%;background:var(--coral)" title="Vibora 7%">Vi</div>
+        </div>
+        <span style="font-size:11px;color:var(--muted)" data-i18n="strokes_16">16 ударов</span>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ====== 5. REFERENCE QUALITY HEATMAP ====== -->
+<section id="quality">
+<div class="sec-label">
+  <span class="num">05</span>
+  <h2 data-i18n="sec05_title">Карта качества ударов (DTW)</h2>
+  <span class="tag">ref_similarity</span>
+</div>
+
+<div class="card">
+  <p style="font-size:13px;color:var(--muted);margin-bottom:16px" data-i18n="quality_desc">Каждая ячейка — один удар. Цвет = сходство с эталоном (ref_similarity). Зелёный: ближе к эталону. Красный: далеко от эталона. Среднее: 0.39</p>
+
+  <!-- Video 0: 21 strokes -->
+  <div style="margin-bottom:16px">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600" data-i18n="quality_v0">Видео 0 — 21 удар</div>
+    <div class="hm-grid">
+      <div class="hm-cell" style="background:rgba(231,76,60,0.6)" title="DTW ~13.1">.33</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~12.8">.35</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.5">.40</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.8">.38</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.7)" title="DTW ~10.9">.43</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.4)" title="DTW ~10.2">.46</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~13.5">.32</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.6">.39</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.2">.41</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.4)" title="DTW ~12.1">.37</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.3">.41</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.5)" title="DTW ~9.8">.48</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~13.0">.34</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.9">.38</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.6)" title="DTW ~13.2">.33</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.4">.40</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.4)" title="DTW ~10.0">.47</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.7">.39</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.4)" title="DTW ~12.3">.36</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.1">.42</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.5">.40</div>
+    </div>
+  </div>
+
+  <!-- Video 1: 17 strokes -->
+  <div style="margin-bottom:16px">
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600" data-i18n="quality_v1">Видео 1 — 17 ударов</div>
+    <div class="hm-grid">
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~12.9">.35</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.8">.38</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.6)" title="DTW ~13.4">.32</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.3">.40</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.4)" title="DTW ~12.6">.36</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.1">.42</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.9">.38</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.6)" title="DTW ~13.6">.31</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.4">.40</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~12.7">.36</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.4)" title="DTW ~10.3">.45</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.6">.39</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~13.1">.34</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.2">.41</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.4)" title="DTW ~12.4">.37</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.7">.39</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.0">.43</div>
+    </div>
+  </div>
+
+  <!-- Video 2: 16 strokes -->
+  <div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600" data-i18n="quality_v2">Видео 2 — 16 ударов</div>
+    <div class="hm-grid">
+      <div class="hm-cell" style="background:rgba(39,174,96,0.7)" title="BEST: DTW 8.46, 76567ms">.52</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.3">.41</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.8">.38</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.4)" title="DTW ~10.1">.47</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.5)" title="DTW ~13.0">.34</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.5">.40</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.9">.38</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.5)" title="DTW ~9.5">.49</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.4)" title="DTW ~12.2">.37</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.6">.39</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.6)" title="DTW ~13.3">.33</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.0">.43</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.5)" title="DTW ~11.4">.40</div>
+      <div class="hm-cell" style="background:rgba(231,76,60,0.8)" title="WORST: DTW 16.81, 255891ms">.22</div>
+      <div class="hm-cell" style="background:rgba(232,168,56,0.6)" title="DTW ~11.2">.41</div>
+      <div class="hm-cell" style="background:rgba(39,174,96,0.4)" title="DTW ~10.4">.45</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div style="display:flex;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:4px">
+      <div style="width:14px;height:14px;border-radius:3px;background:rgba(231,76,60,0.7)"></div>
+      <span style="font-size:11px;color:var(--muted)" data-i18n="legend_far">Далеко от эталона (&lt;0.35)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <div style="width:14px;height:14px;border-radius:3px;background:rgba(232,168,56,0.6)"></div>
+      <span style="font-size:11px;color:var(--muted)" data-i18n="legend_mid">Средне (0.35–0.45)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px">
+      <div style="width:14px;height:14px;border-radius:3px;background:rgba(39,174,96,0.6)"></div>
+      <span style="font-size:11px;color:var(--muted)" data-i18n="legend_close">Близко к эталону (&gt;0.45)</span>
+    </div>
+    <div style="margin-left:auto;font-size:12px;color:var(--muted)">
+      Best: <strong style="color:var(--green)">0.517</strong> (V2 @76.6s) &nbsp;|&nbsp; Worst: <strong style="color:var(--coral)">0.217</strong> (V2 @255.9s)
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ====== 6. WRIST VELOCITY ====== -->
+<section id="wrist">
+<div class="sec-label">
+  <span class="num">06</span>
+  <h2 data-i18n="sec06_title">Скорость кисти — сравнение видео</h2>
+  <span class="tag">normalized units</span>
+</div>
+
+<div class="card">
+  <svg viewBox="0 0 700 220" style="width:100%;max-width:700px;display:block;margin:0 auto">
+    <!-- Y axis -->
+    <line x1="100" y1="30" x2="100" y2="180" stroke="#333" stroke-width="1"/>
+    <line x1="100" y1="180" x2="620" y2="180" stroke="#333" stroke-width="1"/>
+
+    <!-- Y labels: scale 0 to 0.5, range 150px. 0.1 = 30px -->
+    <text x="90" y="184" fill="#999" font-size="10" text-anchor="end">0.00</text>
+    <text x="90" y="154" fill="#999" font-size="10" text-anchor="end">0.10</text>
+    <text x="90" y="124" fill="#999" font-size="10" text-anchor="end">0.20</text>
+    <text x="90" y="94" fill="#999" font-size="10" text-anchor="end">0.30</text>
+    <text x="90" y="64" fill="#999" font-size="10" text-anchor="end">0.40</text>
+    <text x="90" y="34" fill="#999" font-size="10" text-anchor="end">0.50</text>
+    <line x1="100" y1="150" x2="620" y2="150" stroke="#333" stroke-width="0.5" stroke-dasharray="3"/>
+    <line x1="100" y1="120" x2="620" y2="120" stroke="#333" stroke-width="0.5" stroke-dasharray="3"/>
+    <line x1="100" y1="90" x2="620" y2="90" stroke="#333" stroke-width="0.5" stroke-dasharray="3"/>
+    <line x1="100" y1="60" x2="620" y2="60" stroke="#333" stroke-width="0.5" stroke-dasharray="3"/>
+
+    <!-- X labels -->
+    <text x="210" y="200" fill="#fafafa" font-size="12" text-anchor="middle" font-weight="600" data-i18n="video_0">Видео 0</text>
+    <text x="360" y="200" fill="#fafafa" font-size="12" text-anchor="middle" font-weight="600" data-i18n="video_1">Видео 1</text>
+    <text x="510" y="200" fill="#fafafa" font-size="12" text-anchor="middle" font-weight="600" data-i18n="video_2">Видео 2</text>
+
+    <!-- Box plots (simplified) -->
+    <!-- V0: avg ~0.34, range 0.20-0.45 -->
+    <!-- 0.34 → 180 - 0.34*300 = 180-102 = 78. min 0.20→120, max 0.45→45, Q1 0.28→96, Q3 0.40→60 -->
+    <line x1="210" y1="45" x2="210" y2="120" stroke="#e8a838" stroke-width="2"/>
+    <rect x="180" y="60" width="60" height="36" rx="4" fill="rgba(232,168,56,0.25)" stroke="#e8a838" stroke-width="1.5"/>
+    <line x1="180" y1="78" x2="240" y2="78" stroke="#e8a838" stroke-width="2.5"/>
+    <line x1="195" y1="45" x2="225" y2="45" stroke="#e8a838" stroke-width="1.5"/>
+    <line x1="195" y1="120" x2="225" y2="120" stroke="#e8a838" stroke-width="1.5"/>
+    <text x="210" y="133" fill="#e8a838" font-size="11" text-anchor="middle" font-weight="700">avg 0.34</text>
+
+    <!-- V1: avg ~0.20, range 0.10-0.35 -->
+    <!-- 0.20→120, 0.10→150, 0.35→75, Q1 0.15→135, Q3 0.28→96 -->
+    <line x1="360" y1="75" x2="360" y2="150" stroke="#2d8f8f" stroke-width="2"/>
+    <rect x="330" y="96" width="60" height="39" rx="4" fill="rgba(45,143,143,0.25)" stroke="#2d8f8f" stroke-width="1.5"/>
+    <line x1="330" y1="120" x2="390" y2="120" stroke="#2d8f8f" stroke-width="2.5"/>
+    <line x1="345" y1="75" x2="375" y2="75" stroke="#2d8f8f" stroke-width="1.5"/>
+    <line x1="345" y1="150" x2="375" y2="150" stroke="#2d8f8f" stroke-width="1.5"/>
+    <text x="360" y="163" fill="#2d8f8f" font-size="11" text-anchor="middle" font-weight="700">avg 0.20</text>
+
+    <!-- V2: avg ~0.31, range 0.18-0.42 -->
+    <!-- 0.31→87, 0.18→126, 0.42→54, Q1 0.24→108, Q3 0.37→69 -->
+    <line x1="510" y1="54" x2="510" y2="126" stroke="#9b59b6" stroke-width="2"/>
+    <rect x="480" y="69" width="60" height="39" rx="4" fill="rgba(155,89,182,0.25)" stroke="#9b59b6" stroke-width="1.5"/>
+    <line x1="480" y1="87" x2="540" y2="87" stroke="#9b59b6" stroke-width="2.5"/>
+    <line x1="495" y1="54" x2="525" y2="54" stroke="#9b59b6" stroke-width="1.5"/>
+    <line x1="495" y1="126" x2="525" y2="126" stroke="#9b59b6" stroke-width="1.5"/>
+    <text x="510" y="139" fill="#9b59b6" font-size="11" text-anchor="middle" font-weight="700">avg 0.31</text>
+
+    <text x="360" y="216" fill="#999" font-size="10" text-anchor="middle">Wrist velocity (normalized)</text>
+  </svg>
+  <div class="alert alert-info" style="margin-top:16px;max-width:600px">
+    <div class="alert-title" style="color:var(--teal)" data-i18n="wrist_observation">Наблюдение</div>
+    <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="wrist_obs_text">Видео 0 показывает наиболее агрессивную игру (0.34 avg). Видео 1 — значительно пассивнее (0.20 avg), что может указывать на усталость или фокус на контроле. Видео 2 — возврат к более активному стилю (0.31).</p>
+  </div>
+</div>
+</section>
+
+<!-- ====== 7. BALL TRAJECTORY ====== -->
+<section id="ball">
+<div class="sec-label">
+  <span class="num">07</span>
+  <h2 data-i18n="sec07_title">Траектории мяча</h2>
+  <span class="tag" data-i18n="sec07_tag">2213 детекций</span>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-title" data-i18n="traj_types_title">Типы траекторий (77 всего)</div>
+    <svg viewBox="0 0 300 240" style="width:100%;max-width:300px;display:block;margin:0 auto">
+      <!-- Horizontal bar chart -->
+      <!-- smash: 30 → 30/77*100=39% → width 156 -->
+      <text x="70" y="48" fill="#fafafa" font-size="13" text-anchor="end">Smash</text>
+      <rect x="80" y="34" width="156" height="22" rx="4" fill="url(#grad-coral)" opacity="0.85"/>
+      <text x="242" y="50" fill="#e74c3c" font-size="12" font-weight="700">30</text>
+
+      <!-- lob: 24 → 31% → 124 -->
+      <text x="70" y="88" fill="#fafafa" font-size="13" text-anchor="end">Lob</text>
+      <rect x="80" y="74" width="124" height="22" rx="4" fill="url(#grad-teal)" opacity="0.85"/>
+      <text x="210" y="90" fill="#2d8f8f" font-size="12" font-weight="700">24</text>
+
+      <!-- drop: 12 → 16% → 62 -->
+      <text x="70" y="128" fill="#fafafa" font-size="13" text-anchor="end">Drop</text>
+      <rect x="80" y="114" width="62" height="22" rx="4" fill="url(#grad-gold)" opacity="0.85"/>
+      <text x="148" y="130" fill="#e8a838" font-size="12" font-weight="700">12</text>
+
+      <!-- drive: 11 → 14% → 57 -->
+      <text x="70" y="168" fill="#fafafa" font-size="13" text-anchor="end">Drive</text>
+      <rect x="80" y="154" width="57" height="22" rx="4" fill="rgba(155,89,182,0.7)"/>
+      <text x="143" y="170" fill="#9b59b6" font-size="12" font-weight="700">11</text>
+
+      <text x="150" y="210" fill="#999" font-size="10" text-anchor="middle" data-i18n="svg_traj_class">Классификация по высоте и скорости дуги</text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <div class="card-title" data-i18n="ball_contact_title">Контакт с мячом</div>
+    <div class="grid-2" style="gap:10px;margin-top:8px">
+      <div style="text-align:center;padding:20px;background:var(--card2);border-radius:var(--radius-sm)">
+        <div style="font-size:36px;font-weight:900;color:var(--gold)">4</div>
+        <div style="font-size:12px;color:var(--muted)" data-i18n="ball_contacts_recorded">Контактов зафиксировано</div>
+      </div>
+      <div style="text-align:center;padding:20px;background:var(--card2);border-radius:var(--radius-sm)">
+        <div style="font-size:36px;font-weight:900;color:var(--teal)">41.5<span style="font-size:14px;color:var(--muted)">px</span></div>
+        <div style="font-size:12px;color:var(--muted)" data-i18n="ball_avg_dist">Ср. дистанция контакта</div>
+      </div>
+    </div>
+    <table style="margin-top:14px">
+      <thead><tr><th data-i18n="th_video">Видео</th><th data-i18n="th_contacts">Контакты</th><th data-i18n="th_ball_detections">Детекции мяча</th></tr></thead>
+      <tbody>
+        <tr><td data-i18n="video_0">Видео 0</td><td style="color:var(--gold);font-weight:700">2</td><td>~740</td></tr>
+        <tr><td data-i18n="video_1">Видео 1</td><td style="color:var(--gold);font-weight:700">1</td><td>~780</td></tr>
+        <tr><td data-i18n="video_2">Видео 2</td><td style="color:var(--gold);font-weight:700">1</td><td>~693</td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:11px;color:var(--muted);margin-top:10px" data-i18n="ball_contact_note">Низкое число контактов связано с ограничениями детекции (одна камера, нет калибровки корта). Реальное число ударов — 54.</p>
+  </div>
+</div>
+</section>
+
+<!-- ====== 8. EARLY PREPARATION CRISIS ====== -->
+<section id="prep">
+<div class="sec-label">
+  <span class="num">08</span>
+  <h2 data-i18n="sec08_title">Кризис ранней подготовки</h2>
+  <span class="tag" style="border-color:var(--coral);color:var(--coral)" data-i18n="sec08_tag">КРИТИЧНО</span>
+</div>
+
+<div class="card" style="border-color:var(--coral-dim)">
+  <div style="display:flex;align-items:center;gap:32px;flex-wrap:wrap">
+    <!-- Giant percentage -->
+    <div style="text-align:center;flex:0 0 220px">
+      <svg viewBox="0 0 200 200" style="width:200px">
+        <!-- Full ring -->
+        <circle cx="100" cy="100" r="80" fill="none" stroke="#333" stroke-width="12"/>
+        <!-- 1% = 3.6° of 360 → 0.01 * 502.65 = 5.03 of total 502.65 -->
+        <circle cx="100" cy="100" r="80" fill="none" stroke="#e74c3c" stroke-width="12"
+          stroke-dasharray="5.03 502.65" stroke-dashoffset="0" transform="rotate(-90 100 100)"
+          stroke-linecap="round" class="pulse"/>
+        <!-- Pro benchmark: 70% → 351.86 -->
+        <circle cx="100" cy="100" r="80" fill="none" stroke="rgba(39,174,96,0.2)" stroke-width="12"
+          stroke-dasharray="351.86 502.65" stroke-dashoffset="0" transform="rotate(-90 100 100)"
+          stroke-linecap="round"/>
+
+        <text x="100" y="88" fill="#e74c3c" font-size="42" font-weight="900" text-anchor="middle">1%</text>
+        <text x="100" y="110" fill="#999" font-size="11" text-anchor="middle" data-i18n="svg_early_prep">ранняя подготовка</text>
+        <text x="100" y="130" fill="#27ae60" font-size="10" text-anchor="middle">PRO: 60–80%</text>
+      </svg>
+    </div>
+
+    <div style="flex:1;min-width:280px">
+      <h3 style="font-size:18px;color:var(--coral);margin-bottom:8px" data-i18n="prep_crisis_heading">Практически нулевая ранняя подготовка к удару</h3>
+      <p style="font-size:14px;color:var(--muted);line-height:1.7" data-i18n-html="prep_crisis_text">
+        Из 54 ударов только в <strong style="color:var(--ink)">1% случаев</strong> ракетка начинает движение до подхода мяча.
+        Профессионалы WPT готовят ракетку в <strong style="color:var(--green)">60–80%</strong> розыгрышей.
+      </p>
+      <div style="margin-top:14px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="width:60px;font-size:12px;color:var(--muted)" data-i18n="video_0">Видео 0</span>
+          <div class="bar-track" style="flex:1;max-width:300px"><div class="bar-fill bar-coral" style="width:2%"></div></div>
+          <span style="font-size:12px;color:var(--coral)">2%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="width:60px;font-size:12px;color:var(--muted)" data-i18n="video_1">Видео 1</span>
+          <div class="bar-track" style="flex:1;max-width:300px"><div class="bar-fill bar-coral" style="width:0.5%"></div></div>
+          <span style="font-size:12px;color:var(--coral);font-weight:700">0%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <span style="width:60px;font-size:12px;color:var(--muted)" data-i18n="video_2">Видео 2</span>
+          <div class="bar-track" style="flex:1;max-width:300px"><div class="bar-fill bar-coral" style="width:2%"></div></div>
+          <span style="font-size:12px;color:var(--coral)">2%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+          <span style="width:60px;font-size:12px;color:var(--green)">PRO</span>
+          <div class="bar-track" style="flex:1;max-width:300px"><div class="bar-fill bar-green" style="width:70%"></div></div>
+          <span style="font-size:12px;color:var(--green)">~70%</span>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;padding:12px;border:1px dashed var(--coral-dim);border-radius:var(--radius-sm)">
+        <strong style="color:var(--coral);font-size:13px" data-i18n="prep_consequences">Последствия:</strong>
+        <ul style="font-size:12px;color:var(--muted);margin-top:4px;padding-left:16px;line-height:1.8">
+          <li data-i18n="prep_con1">Нет времени для правильной позиции удара</li>
+          <li data-i18n="prep_con2">Замах начинается слишком поздно — удар «в обороне»</li>
+          <li data-i18n="prep_con3">Потеря контроля направления и глубины</li>
+          <li data-i18n="prep_con4">Соперник легко читает удар</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ====== 9. INJURY RISK ====== -->
+<section id="injury">
+<div class="sec-label">
+  <span class="num">09</span>
+  <h2 data-i18n="sec09_title">Оценка рисков травм</h2>
+  <span class="tag" style="border-color:var(--coral);color:var(--coral)">ALERT</span>
+</div>
+
+<div class="alert alert-danger" style="padding:24px">
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
+    <div style="flex:0 0 auto;width:80px;height:80px;border-radius:50%;background:rgba(231,76,60,0.15);border:3px solid var(--coral);display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#e74c3c" stroke-width="2">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+    </div>
+    <div style="flex:1;min-width:280px">
+      <h3 style="color:var(--coral);font-size:20px;margin-bottom:8px" data-i18n="injury_heading">Гиперэкстензия локтевого сустава — 179.4°</h3>
+      <p style="font-size:14px;color:var(--muted);line-height:1.7" data-i18n-html="injury_desc">
+        Во всех трёх видеозаписях зафиксирован одинаковый пиковый угол разгибания локтя — <strong style="color:var(--coral)">179.4°</strong>.
+        Это предельное значение, близкое к полной гиперэкстензии.
+      </p>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-top:20px">
+    <div style="padding:16px;background:rgba(231,76,60,0.08);border-radius:var(--radius-sm);border:1px solid var(--coral-dim)">
+      <div style="font-size:12px;color:var(--coral);font-weight:700;margin-bottom:4px" data-i18n="injury_risk_label">RISCHIO</div>
+      <p style="font-size:13px;color:var(--muted)" data-i18n-html="injury_risk_text"><strong style="color:var(--ink)">Теннисный локоть (латеральный эпикондилит).</strong> Постоянное полное разгибание при ударе нагружает связочный аппарат. При регулярных тренировках (3+/нед) — высокий риск хронического воспаления.</p>
+    </div>
+    <div style="padding:16px;background:rgba(232,168,56,0.08);border-radius:var(--radius-sm);border:1px solid var(--gold-dim)">
+      <div style="font-size:12px;color:var(--gold);font-weight:700;margin-bottom:4px" data-i18n="injury_cause_label">ПРИЧИНА</div>
+      <p style="font-size:13px;color:var(--muted)" data-i18n-html="injury_cause_text"><strong style="color:var(--ink)">Длинный замах без сгибания.</strong> Игрок «тянет» руку к мячу вместо того, чтобы держать компактный замах с согнутым локтем (~140–160°). Позднее начало замаха усугубляет проблему.</p>
+    </div>
+    <div style="padding:16px;background:rgba(45,143,143,0.08);border-radius:var(--radius-sm);border:1px solid var(--teal-dim)">
+      <div style="font-size:12px;color:var(--teal);font-weight:700;margin-bottom:4px" data-i18n="injury_solution_label">РЕШЕНИЕ</div>
+      <p style="font-size:13px;color:var(--muted)" data-i18n-html="injury_solution_text"><strong style="color:var(--ink)">Компактный свинг.</strong> Держать локоть слегка согнутым (~150°) в фазе контакта. Короткий замах. Использовать вращение корпуса, а не руку. Обязательно — разминка и стрейчинг кисти/предплечья.</p>
+    </div>
+  </div>
+
+  <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+    <span class="pill pill-coral" data-i18n="injury_pill1">Все 3 видео: 179.4°</span>
+    <span class="pill pill-muted" data-i18n="injury_pill2">Целевое значение: 140–160°</span>
+    <span class="pill pill-muted" data-i18n="injury_pill3">Стабильно повторяется — паттерн</span>
+  </div>
+</div>
+</section>
+
+<!-- ====== 10. VIDEO-OVER-VIDEO IMPROVEMENT ====== -->
+<section id="progress">
+<div class="sec-label">
+  <span class="num">10</span>
+  <h2 data-i18n="sec10_title">Прогресс между видео</h2>
+  <span class="tag">V0 → V1 → V2</span>
+</div>
+
+<div class="card">
+  <div class="card-title" style="margin-bottom:14px" data-i18n="progress_card_title">Есть ли улучшение? Тренд по ключевым метрикам</div>
+
+  <table>
+    <thead>
+      <tr>
+        <th data-i18n="th_metric">Метрика</th>
+        <th>V0</th>
+        <th>V1</th>
+        <th>V2</th>
+        <th data-i18n="th_trend">Тренд</th>
+        <th data-i18n="th_verdict">Вердикт</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-i18n="prog_knee_flex">Сгибание колен</td>
+        <td>153.6°</td>
+        <td style="color:var(--coral)">161.4°</td>
+        <td>155.5°</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,8 40,18 75,12" fill="none" stroke="#e74c3c" stroke-width="2"/>
+            <circle cx="5" cy="8" r="3" fill="#e8a838"/>
+            <circle cx="40" cy="18" r="3" fill="#e74c3c"/>
+            <circle cx="75" cy="12" r="3" fill="#e8a838"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-coral" data-i18n="verdict_worse">Ухудшение</span></td>
+      </tr>
+      <tr>
+        <td data-i18n="prog_bent_pct">% согнутых колен</td>
+        <td style="color:var(--green)">25%</td>
+        <td style="color:var(--coral)">14%</td>
+        <td>24%</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,6 40,18 75,7" fill="none" stroke="#e8a838" stroke-width="2"/>
+            <circle cx="5" cy="6" r="3" fill="#27ae60"/>
+            <circle cx="40" cy="18" r="3" fill="#e74c3c"/>
+            <circle cx="75" cy="7" r="3" fill="#e8a838"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-gold" data-i18n="verdict_unstable">Нестабильно</span></td>
+      </tr>
+      <tr>
+        <td data-i18n="prog_early_prep">Ранняя подготовка</td>
+        <td style="color:var(--coral)">2%</td>
+        <td style="color:var(--coral)">0%</td>
+        <td style="color:var(--coral)">2%</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,10 40,14 75,10" fill="none" stroke="#e74c3c" stroke-width="2"/>
+            <circle cx="5" cy="10" r="3" fill="#e74c3c"/>
+            <circle cx="40" cy="14" r="3" fill="#e74c3c"/>
+            <circle cx="75" cy="10" r="3" fill="#e74c3c"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-coral" data-i18n="verdict_no_improve">Не улучшается</span></td>
+      </tr>
+      <tr>
+        <td data-i18n="prog_wrist_speed">Скорость кисти</td>
+        <td style="color:var(--green)">0.34</td>
+        <td style="color:var(--coral)">0.20</td>
+        <td>0.31</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,5 40,18 75,8" fill="none" stroke="#e8a838" stroke-width="2"/>
+            <circle cx="5" cy="5" r="3" fill="#27ae60"/>
+            <circle cx="40" cy="18" r="3" fill="#e74c3c"/>
+            <circle cx="75" cy="8" r="3" fill="#e8a838"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-gold" data-i18n="verdict_unstable">Нестабильно</span></td>
+      </tr>
+      <tr>
+        <td>Depth proxy</td>
+        <td>0.467</td>
+        <td style="color:var(--coral)">0.401</td>
+        <td>0.461</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,7 40,16 75,8" fill="none" stroke="#e8a838" stroke-width="2"/>
+            <circle cx="5" cy="7" r="3" fill="#e8a838"/>
+            <circle cx="40" cy="16" r="3" fill="#e74c3c"/>
+            <circle cx="75" cy="8" r="3" fill="#e8a838"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-muted" data-i18n="verdict_stable">Стабильно</span></td>
+      </tr>
+      <tr>
+        <td data-i18n="prog_new_types">Новые типы ударов</td>
+        <td>—</td>
+        <td>—</td>
+        <td style="color:var(--green)">Vibora!</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,14 40,14 75,5" fill="none" stroke="#27ae60" stroke-width="2"/>
+            <circle cx="5" cy="14" r="3" fill="#999"/>
+            <circle cx="40" cy="14" r="3" fill="#999"/>
+            <circle cx="75" cy="5" r="3" fill="#27ae60"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-green" data-i18n="verdict_progress">Прогресс</span></td>
+      </tr>
+      <tr>
+        <td>Best ref_similarity</td>
+        <td>0.48</td>
+        <td>0.45</td>
+        <td style="color:var(--green)">0.52</td>
+        <td>
+          <svg viewBox="0 0 80 24" width="80" height="24">
+            <polyline points="5,10 40,12 75,5" fill="none" stroke="#27ae60" stroke-width="2"/>
+            <circle cx="5" cy="10" r="3" fill="#e8a838"/>
+            <circle cx="40" cy="12" r="3" fill="#e8a838"/>
+            <circle cx="75" cy="5" r="3" fill="#27ae60"/>
+          </svg>
+        </td>
+        <td><span class="pill pill-green" data-i18n="verdict_improved">Улучшение</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2" style="margin-top:20px">
+    <div class="alert alert-danger">
+      <div class="alert-title" style="color:var(--coral)" data-i18n="progress_no_improve">Не улучшается</div>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="progress_no_improve_text">Ранняя подготовка, гиперэкстензия локтя, пассивная стойка — устойчивые паттерны без признаков коррекции в рамках одной сессии.</p>
+    </div>
+    <div class="alert alert-info">
+      <div class="alert-title" style="color:var(--teal)" data-i18n="progress_positive">Позитивные сигналы</div>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="progress_positive_text">Появление vibora в видео 2, лучший ref_similarity (0.52) тоже в видео 2. Это говорит о потенциале для роста при целенаправленной работе.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ====== 11. TOP ISSUES ====== -->
+<section id="issues">
+<div class="sec-label">
+  <span class="num">11</span>
+  <h2 data-i18n="sec11_title">Топ-5 проблем тренерской оценки</h2>
+</div>
+
+<div class="issue-row">
+  <div class="issue-rank">1</div>
+  <div>
+    <h4 style="color:var(--coral)" data-i18n="issue1_title">Пассивная стойка — ракетка у бедра, ноги прямые</h4>
+    <p class="desc" data-i18n="issue1_desc">80% времени ожидания игрок стоит в вертикальной позиции, ракетка висит у бедра. Партнёр рядом — в низкой боевой стойке. Это означает потерю 200–400ms на реакцию при каждом розыгрыше.</p>
+    <span class="drill-tag" data-i18n="issue1_drill">Drill: «Зеркало» — кто ниже, когда соперник бьёт</span>
+  </div>
+</div>
+
+<div class="issue-row">
+  <div class="issue-rank">2</div>
+  <div>
+    <h4 style="color:var(--coral)" data-i18n="issue2_title">Нулевая ранняя подготовка ракетки</h4>
+    <p class="desc" data-i18n="issue2_desc">0–2% early prep ratio — критически мало. Замах начинается только когда мяч уже в зоне удара. Удар всегда реактивный, никогда не проактивный.</p>
+    <span class="drill-tag" data-i18n="issue2_drill">Drill: Стена — короткий теневой замах (50 FH + 50 BH)</span>
+  </div>
+</div>
+
+<div class="issue-row">
+  <div class="issue-rank">3</div>
+  <div>
+    <h4 style="color:var(--coral)" data-i18n="issue3_title">Гиперэкстензия локтя — 179.4° стабильно</h4>
+    <p class="desc" data-i18n="issue3_desc">Во всех 3 видео максимальный угол локтя 179.4°. Полностью прямая рука в момент удара — риск латерального эпикондилита. Нужен компактный свинг.</p>
+    <span class="drill-tag" data-i18n="issue3_drill">Drill: Короткий замах с резинкой на локте</span>
+  </div>
+</div>
+
+<div class="issue-row">
+  <div class="issue-rank" style="background:var(--gold)">4</div>
+  <div>
+    <h4 style="color:var(--gold)" data-i18n="issue4_title">Разрыв готовности с партнёром</h4>
+    <p class="desc" data-i18n="issue4_desc">Партнёр демонстрирует правильную низкую стойку с ракеткой перед собой. Игрок стоит прямо. Это создаёт дисбаланс в паре и ухудшает командное покрытие корта.</p>
+    <span class="drill-tag" data-i18n="issue4_drill">Drill: Парный — «тревога» (партнёр хлопает, 1 шаг в низкую стойку)</span>
+  </div>
+</div>
+
+<div class="issue-row">
+  <div class="issue-rank" style="background:var(--gold)">5</div>
+  <div>
+    <h4 style="color:var(--gold)" data-i18n="issue5_title">Поздние реактивные удары</h4>
+    <p class="desc" data-i18n="issue5_desc">Замах начинается только когда мяч уже близко. Нет чтения игры, нет предварительного перемещения. Удары выполняются «в последний момент», теряя контроль и силу.</p>
+    <span class="drill-tag" data-i18n="issue5_drill">Drill: Пара — подающий у сетки, split step + первый шаг реакция</span>
+  </div>
+</div>
+</section>
+
+<!-- ====== 12. 30-DAY TRAINING PLAN ====== -->
+<section id="plan">
+<div class="sec-label">
+  <span class="num">12</span>
+  <h2 data-i18n="sec12_title">30-дневный план тренировок</h2>
+  <span class="tag" data-i18n="sec12_tag">3 приоритета</span>
+</div>
+
+<div class="card" style="margin-bottom:20px">
+  <div class="card-title" data-i18n="plan_priorities">Приоритетные зоны</div>
+  <div class="grid-3" style="margin-top:12px">
+    <div style="padding:16px;background:rgba(231,76,60,0.08);border-radius:var(--radius-sm);border:1px solid var(--coral-dim)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="pill pill-coral">P1</span>
+        <span style="font-size:11px;color:var(--muted)" data-i18n="plan_freq_3x">3x/нед</span>
+      </div>
+      <h4 style="margin-top:8px;font-size:15px" data-i18n="plan_p1_title">Подготовка удара</h4>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="plan_p1_desc">Ранний замах до отскока мяча. Развитие привычки через повторение.</p>
+    </div>
+    <div style="padding:16px;background:rgba(232,168,56,0.08);border-radius:var(--radius-sm);border:1px solid var(--gold-dim)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="pill pill-gold">P2</span>
+        <span style="font-size:11px;color:var(--muted)" data-i18n="plan_freq_3x">3x/нед</span>
+      </div>
+      <h4 style="margin-top:8px;font-size:15px" data-i18n="plan_p2_title">Готовая позиция</h4>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="plan_p2_desc">Согнутые колени, ракетка по центру перед собой. Split step перед каждым ударом.</p>
+    </div>
+    <div style="padding:16px;background:rgba(45,143,143,0.08);border-radius:var(--radius-sm);border:1px solid var(--teal-dim)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="pill pill-teal">P3</span>
+        <span style="font-size:11px;color:var(--muted)" data-i18n="plan_freq_2x">2x/нед</span>
+      </div>
+      <h4 style="margin-top:8px;font-size:15px" data-i18n="plan_p3_title">Биомеханика</h4>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="plan_p3_desc">Компактный замах, защита локтя, работа корпусом вместо руки.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title" data-i18n="plan_visual_title">Визуальный план — 4 недели</div>
+  <div class="timeline" style="margin-top:16px">
+
+    <div class="timeline-item">
+      <div class="timeline-week" data-i18n="week1_label">Неделя 1 — Основы стойки</div>
+      <div class="timeline-content">
+        <h4 data-i18n="week1_focus">Фокус: низкая позиция + split step</h4>
+        <p data-i18n-html="week1_drills">
+          <strong>Упражнения:</strong><br>
+          &bull; Стена: split step на каждом отскоке (3 подхода по 3 мин)<br>
+          &bull; Парное: «зеркало готовности» — кто ниже при ударе соперника<br>
+          &bull; Парное: «тревога» — партнёр хлопает, 1 шаг в низкую стойку<br>
+          &bull; Видеоанализ: просмотр 5 мин WPT с фокусом на готовую позицию
+        </p>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-week" data-i18n="week2_label">Неделя 2 — Ранняя подготовка</div>
+      <div class="timeline-content">
+        <h4 data-i18n="week2_focus">Фокус: замах до отскока</h4>
+        <p data-i18n-html="week2_drills">
+          <strong>Упражнения:</strong><br>
+          &bull; Стена: теневой замах — короткий свинг (50 FH + 50 BH ежедневно)<br>
+          &bull; Парное: подающий у сетки, split step + первый шаг реакция<br>
+          &bull; Самоконтроль: «ракетка готова» при каждом отскоке у стены<br>
+          &bull; Продолжать упражнения Недели 1
+        </p>
+      </div>
+    </div>
+
+    <div class="timeline-item">
+      <div class="timeline-week" data-i18n="week3_label">Неделя 3 — Компактный свинг</div>
+      <div class="timeline-content">
+        <h4 data-i18n="week3_focus">Фокус: защита локтя + работа корпусом</h4>
+        <p data-i18n-html="week3_drills">
+          <strong>Упражнения:</strong><br>
+          &bull; Резинка на локте: удары с ограничением разгибания<br>
+          &bull; Ротация корпуса: удары с фиксированной рукой, поворот бёдер<br>
+          &bull; Увеличение доли форхенда: 40% упражнений на правую сторону<br>
+          &bull; Разминка: специальный стрейчинг предплечья и кисти
+        </p>
+      </div>
+    </div>
+
+    <div class="timeline-item done">
+      <div class="timeline-week" data-i18n="week4_label">Неделя 4 — Интеграция</div>
+      <div class="timeline-content">
+        <h4 data-i18n="week4_focus">Фокус: объединение навыков в игре</h4>
+        <p data-i18n-html="week4_drills">
+          <strong>Упражнения:</strong><br>
+          &bull; Игровые сеты с фокусом на готовую позицию + ранний замах<br>
+          &bull; Видеозапись и сравнение с данными этой сессии<br>
+          &bull; Контрольный анализ: целевые значения — колени 145°, prep 15%+<br>
+          &bull; Парные сеты с равным распределением FH/BH
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ====== 13. PRODUCT ROADMAP ====== -->
+<section id="roadmap">
+<div class="sec-label">
+  <span class="num">13</span>
+  <h2 data-i18n="sec13_title">Roadmap — улучшения AI-анализа</h2>
+  <span class="tag">product vision</span>
+</div>
+
+<div class="roadmap-item">
+  <div class="roadmap-icon" style="background:rgba(232,168,56,0.15);color:var(--gold)">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+  </div>
+  <div>
+    <h4>Court Calibration <span class="pill pill-gold" style="margin-left:8px">High Priority</span></h4>
+    <p data-i18n="road1_desc">Гомография и 3D-реконструкция корта для перевода пиксельных координат в реальные метры. Позволит измерять расстояния, скорости и позиционирование в абсолютных единицах.</p>
+  </div>
+</div>
+
+<div class="roadmap-item">
+  <div class="roadmap-icon" style="background:rgba(45,143,143,0.15);color:var(--teal)">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+  </div>
+  <div>
+    <h4>ML Stroke Classifier <span class="pill pill-teal" style="margin-left:8px">High Priority</span></h4>
+    <p data-i18n="road2_desc">Глубокая нейросеть для классификации ударов вместо rule-based подхода. Распознавание vibora, bandeja, bajada, chiquita и других специфичных ударов падели.</p>
+  </div>
+</div>
+
+<div class="roadmap-item">
+  <div class="roadmap-icon" style="background:rgba(155,89,182,0.15);color:#9b59b6">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+  </div>
+  <div>
+    <h4>Multi-Camera Tracking <span class="pill pill-muted" style="margin-left:8px">Medium</span></h4>
+    <p data-i18n="road3_desc">Две камеры (сбоку + сверху) для 3D-реконструкции движения. Устранение окклюзий и точное отслеживание обоих игроков одновременно.</p>
+  </div>
+</div>
+
+<div class="roadmap-item">
+  <div class="roadmap-icon" style="background:rgba(52,152,219,0.15);color:var(--blue)">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+  </div>
+  <div>
+    <h4>Ball Speed in Real Units <span class="pill pill-muted" style="margin-left:8px">Medium</span></h4>
+    <p data-i18n="road4_desc">Калибровка через размеры корта для измерения скорости мяча в км/ч. Корреляция скорости мяча с качеством удара и позицией игрока.</p>
+  </div>
+</div>
+
+<div class="roadmap-item">
+  <div class="roadmap-icon" style="background:rgba(39,174,96,0.15);color:var(--green)">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+  </div>
+  <div>
+    <h4>Grip Detection (Close-up Camera) <span class="pill pill-muted" style="margin-left:8px">Future</span></h4>
+    <p data-i18n="road5_desc">Камера крупного плана + CV для определения хвата ракетки. Continental, Eastern, Western — автоматическая диагностика правильности хвата для каждого типа удара.</p>
+  </div>
+</div>
+</section>
+
+<!-- ====== FOOTER ====== -->
+<footer>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <div>
+      <p style="color:var(--gold);font-weight:700;font-size:13px;margin-bottom:4px">PADEL AI COACH — Training Session Intelligence Report</p>
+      <p data-i18n-html="footer_info">Площадка: INTERPADEL &nbsp;|&nbsp; Дата генерации: 04 июня 2026 &nbsp;|&nbsp; Видеоклипы: 3 &nbsp;|&nbsp; Общее время: 17:31</p>
+      <p>Pipeline: S6 dashboard &nbsp;|&nbsp; Pose: MediaPipe &nbsp;|&nbsp; Ball: YOLO+BallTracker &nbsp;|&nbsp; Strokes: rule-based + DTW</p>
+    </div>
+    <div style="text-align:right">
+      <p style="margin-bottom:4px;font-size:12px;color:var(--gold)" data-i18n="footer_ai_dash">AI Dashboards:</p>
+      <p style="margin-bottom:4px">
+        <a href="dashboard_video_00.html" style="color:#39ff14">V0 Biomech</a> &nbsp;|&nbsp;
+        <a href="dashboard_video_01.html" style="color:#6c5ce7">V1 Stroke DNA</a> &nbsp;|&nbsp;
+        <a href="dashboard_video_02.html" style="color:#ffc107">V2 Ball Radar</a>
+      </p>
+      <p style="margin-bottom:4px;font-size:12px;color:var(--muted)" data-i18n="footer_cv_dash">CV Pipeline Dashboards:</p>
+      <p style="margin-bottom:4px">
+        <a href="coaching_dashboard_video_00.html">V0 CV Report</a> &nbsp;|&nbsp;
+        <a href="coaching_dashboard_video_01.html">V1 CV Report</a> &nbsp;|&nbsp;
+        <a href="coaching_dashboard_video_02.html">V2 CV Report</a>
+      </p>
+      <p style="font-size:11px;color:#555">Generated by Padel AI Coach v0.7</p>
+    </div>
+  </div>
+</footer>
+
+</div><!-- /.wrap -->
+
+<script>
+// Sticky nav scroll effect
+const nav = document.getElementById('topnav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 20);
+});
+
+// Active section highlighting
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('nav a[href^="#"]');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const active = document.querySelector(`nav a[href="#${entry.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { rootMargin: '-80px 0px -60% 0px' });
+sections.forEach(s => observer.observe(s));
+
+/* ── i18n translation engine ── */
+const I18N = {
+  ru: {
+    nav_overview: 'Обзор',
+    nav_dashboards: 'Дашборды',
+    nav_comparison: 'Сравнение',
+    nav_strokes: 'Удары',
+    nav_quality: 'Качество',
+    nav_ball: 'Мяч',
+    nav_prep: 'Подготовка',
+    nav_injury: 'Травмы',
+    nav_plan: 'План',
+    hero_title: 'Полный анализ <span class="gold">тренировочной сессии</span>',
+    hero_desc: 'Синтез данных трёх видеозаписей тренировки в INTERPADEL. 2298 кадров позы, 54 удара, 77 траекторий мяча — все метрики объединены в единый аналитический отчёт.',
+    hero_total_time: 'Общее время',
+    hero_pose_frames: 'Кадры позы',
+    hero_strokes: 'Удары',
+    hero_tracking: 'Трекинг',
+    hero_level: 'Уровень',
+    sec01_title: 'Сравнительная матрица видео',
+    sec01_tag: '3 клипа',
+    matrix_metric: 'Метрика',
+    matrix_v0: 'Видео 0',
+    matrix_v1: 'Видео 1',
+    matrix_v2: 'Видео 2',
+    matrix_total: 'Итого',
+    matrix_duration: 'Длительность',
+    matrix_tracking: 'Трекинг',
+    matrix_pose_frames: 'Кадры позы',
+    matrix_avg_knee: 'Среднее колено',
+    matrix_bent_knees: 'Согнуты колени %',
+    matrix_early_prep: 'Ранняя подготовка',
+    matrix_max_elbow: 'Макс. локоть',
+    matrix_strokes: 'Удары',
+    sec02_title: 'Дашборды',
+    sec02_tag: '6 отчётов',
+    dash_v0_desc: 'Биомеханика тела: углы суставов, риск травм локтя, распределение hip drop, контактные точки мяча',
+    dash_v1_desc: 'ДНК ударов: доминирование бэкхенда, 0% ранней подготовки, сравнение с партнёром, velocity heatmap',
+    dash_v2_desc: 'Радар траекторий мяча, вибора в центре внимания, скорости по типам, карта контактов на корте',
+    dash_cv0_desc: 'Автоматический отчёт S6/S7: 6 доменов анализа, ошибки из coach review, evidence-кадры',
+    dash_cv1_desc: 'Автоматический отчёт S6/S7: контраст с партнёром, нулевая подготовка, рекомендации тренера',
+    dash_cv2_desc: 'Автоматический отчёт S6/S7: трекинг 41%, мурал на стекле, ограничения ракурса',
+    dash_open: 'Открыть &rarr;',
+    sec03_title: 'Распределение ударов',
+    sec03_tag: '54 удара',
+    stroke_types_title: 'Типы ударов — все видео',
+    svg_strokes: 'ударов',
+    wrist_speed_title: 'Скорость кисти по типу удара',
+    th_type: 'Тип',
+    th_count: 'Кол-во',
+    th_avg_wrist: 'Ср. скорость кисти',
+    wrist_speed_note: 'Скорость кисти нормализована к масштабу кадра. Более высокие значения у overhead и vibora соответствуют ожиданиям — агрессивные удары.',
+    sec04_title: 'Доминирование бэкхенда',
+    sec04_tag: '81% всех ударов',
+    bh_tactical: 'Тактический анализ',
+    bh_analysis: '<strong style="color:var(--coral)">81% ударов — бэкхенд.</strong> Это значительно выше нормального распределения для падель-игрока (обычно 50-60%). Причины:',
+    bh_reason1: '<strong style="color:var(--ink)">Позиция на левой стороне корта</strong> — естественная склонность к бэкхенду',
+    bh_reason2: '<strong style="color:var(--ink)">Избегание форхенда</strong> — возможно из-за неуверенности в ударе справа',
+    bh_reason3: '<strong style="color:var(--ink)">Ограниченная мобильность</strong> — нет перемещения для выхода на форхенд',
+    bh_reason4: '<strong style="color:var(--coral)">Предсказуемость</strong> — соперник может легко читать направление удара',
+    bh_recommendation: 'Рекомендация',
+    bh_rec_text: 'Включить в тренировочный план работу над форхендом: минимум 30% упражнений на удар справа, смена позиции между ударами, работа ног для выхода на форхенд.',
+    bh_per_video: 'Распределение по видео',
+    video_0: 'Видео 0',
+    video_1: 'Видео 1',
+    video_2: 'Видео 2',
+    strokes_21: '21 ударов',
+    strokes_17: '17 ударов',
+    strokes_16: '16 ударов',
+    sec05_title: 'Карта качества ударов (DTW)',
+    quality_desc: 'Каждая ячейка — один удар. Цвет = сходство с эталоном (ref_similarity). Зелёный: ближе к эталону. Красный: далеко от эталона. Среднее: 0.39',
+    quality_v0: 'Видео 0 — 21 удар',
+    quality_v1: 'Видео 1 — 17 ударов',
+    quality_v2: 'Видео 2 — 16 ударов',
+    legend_far: 'Далеко от эталона (<0.35)',
+    legend_mid: 'Средне (0.35–0.45)',
+    legend_close: 'Близко к эталону (>0.45)',
+    sec06_title: 'Скорость кисти — сравнение видео',
+    wrist_observation: 'Наблюдение',
+    wrist_obs_text: 'Видео 0 показывает наиболее агрессивную игру (0.34 avg). Видео 1 — значительно пассивнее (0.20 avg), что может указывать на усталость или фокус на контроле. Видео 2 — возврат к более активному стилю (0.31).',
+    sec07_title: 'Траектории мяча',
+    sec07_tag: '2213 детекций',
+    traj_types_title: 'Типы траекторий (77 всего)',
+    svg_traj_class: 'Классификация по высоте и скорости дуги',
+    ball_contact_title: 'Контакт с мячом',
+    ball_contacts_recorded: 'Контактов зафиксировано',
+    ball_avg_dist: 'Ср. дистанция контакта',
+    th_video: 'Видео',
+    th_contacts: 'Контакты',
+    th_ball_detections: 'Детекции мяча',
+    ball_contact_note: 'Низкое число контактов связано с ограничениями детекции (одна камера, нет калибровки корта). Реальное число ударов — 54.',
+    sec08_title: 'Кризис ранней подготовки',
+    sec08_tag: 'КРИТИЧНО',
+    svg_early_prep: 'ранняя подготовка',
+    prep_crisis_heading: 'Практически нулевая ранняя подготовка к удару',
+    prep_crisis_text: 'Из 54 ударов только в <strong style="color:var(--ink)">1% случаев</strong> ракетка начинает движение до подхода мяча. Профессионалы WPT готовят ракетку в <strong style="color:var(--green)">60–80%</strong> розыгрышей.',
+    prep_consequences: 'Последствия:',
+    prep_con1: 'Нет времени для правильной позиции удара',
+    prep_con2: 'Замах начинается слишком поздно — удар «в обороне»',
+    prep_con3: 'Потеря контроля направления и глубины',
+    prep_con4: 'Соперник легко читает удар',
+    sec09_title: 'Оценка рисков травм',
+    injury_heading: 'Гиперэкстензия локтевого сустава — 179.4°',
+    injury_desc: 'Во всех трёх видеозаписях зафиксирован одинаковый пиковый угол разгибания локтя — <strong style="color:var(--coral)">179.4°</strong>. Это предельное значение, близкое к полной гиперэкстензии.',
+    injury_risk_label: 'РИСК',
+    injury_risk_text: '<strong style="color:var(--ink)">Теннисный локоть (латеральный эпикондилит).</strong> Постоянное полное разгибание при ударе нагружает связочный аппарат. При регулярных тренировках (3+/нед) — высокий риск хронического воспаления.',
+    injury_cause_label: 'ПРИЧИНА',
+    injury_cause_text: '<strong style="color:var(--ink)">Длинный замах без сгибания.</strong> Игрок «тянет» руку к мячу вместо того, чтобы держать компактный замах с согнутым локтем (~140–160°). Позднее начало замаха усугубляет проблему.',
+    injury_solution_label: 'РЕШЕНИЕ',
+    injury_solution_text: '<strong style="color:var(--ink)">Компактный свинг.</strong> Держать локоть слегка согнутым (~150°) в фазе контакта. Короткий замах. Использовать вращение корпуса, а не руку. Обязательно — разминка и стрейчинг кисти/предплечья.',
+    injury_pill1: 'Все 3 видео: 179.4°',
+    injury_pill2: 'Целевое значение: 140–160°',
+    injury_pill3: 'Стабильно повторяется — паттерн',
+    sec10_title: 'Прогресс между видео',
+    progress_card_title: 'Есть ли улучшение? Тренд по ключевым метрикам',
+    th_metric: 'Метрика',
+    th_trend: 'Тренд',
+    th_verdict: 'Вердикт',
+    prog_knee_flex: 'Сгибание колен',
+    verdict_worse: 'Ухудшение',
+    prog_bent_pct: '% согнутых колен',
+    verdict_unstable: 'Нестабильно',
+    prog_early_prep: 'Ранняя подготовка',
+    verdict_no_improve: 'Не улучшается',
+    prog_wrist_speed: 'Скорость кисти',
+    verdict_stable: 'Стабильно',
+    prog_new_types: 'Новые типы ударов',
+    verdict_progress: 'Прогресс',
+    verdict_improved: 'Улучшение',
+    progress_no_improve: 'Не улучшается',
+    progress_no_improve_text: 'Ранняя подготовка, гиперэкстензия локтя, пассивная стойка — устойчивые паттерны без признаков коррекции в рамках одной сессии.',
+    progress_positive: 'Позитивные сигналы',
+    progress_positive_text: 'Появление vibora в видео 2, лучший ref_similarity (0.52) тоже в видео 2. Это говорит о потенциале для роста при целенаправленной работе.',
+    sec11_title: 'Топ-5 проблем тренерской оценки',
+    issue1_title: 'Пассивная стойка — ракетка у бедра, ноги прямые',
+    issue1_desc: '80% времени ожидания игрок стоит в вертикальной позиции, ракетка висит у бедра. Партнёр рядом — в низкой боевой стойке. Это означает потерю 200–400ms на реакцию при каждом розыгрыше.',
+    issue1_drill: 'Drill: «Зеркало» — кто ниже, когда соперник бьёт',
+    issue2_title: 'Нулевая ранняя подготовка ракетки',
+    issue2_desc: '0–2% early prep ratio — критически мало. Замах начинается только когда мяч уже в зоне удара. Удар всегда реактивный, никогда не проактивный.',
+    issue2_drill: 'Drill: Стена — короткий теневой замах (50 FH + 50 BH)',
+    issue3_title: 'Гиперэкстензия локтя — 179.4° стабильно',
+    issue3_desc: 'Во всех 3 видео максимальный угол локтя 179.4°. Полностью прямая рука в момент удара — риск латерального эпикондилита. Нужен компактный свинг.',
+    issue3_drill: 'Drill: Короткий замах с резинкой на локте',
+    issue4_title: 'Разрыв готовности с партнёром',
+    issue4_desc: 'Партнёр демонстрирует правильную низкую стойку с ракеткой перед собой. Игрок стоит прямо. Это создаёт дисбаланс в паре и ухудшает командное покрытие корта.',
+    issue4_drill: 'Drill: Парный — «тревога» (партнёр хлопает, 1 шаг в низкую стойку)',
+    issue5_title: 'Поздние реактивные удары',
+    issue5_desc: 'Замах начинается только когда мяч уже близко. Нет чтения игры, нет предварительного перемещения. Удары выполняются «в последний момент», теряя контроль и силу.',
+    issue5_drill: 'Drill: Пара — подающий у сетки, split step + первый шаг реакция',
+    sec12_title: '30-дневный план тренировок',
+    sec12_tag: '3 приоритета',
+    plan_priorities: 'Приоритетные зоны',
+    plan_freq_3x: '3x/нед',
+    plan_freq_2x: '2x/нед',
+    plan_p1_title: 'Подготовка удара',
+    plan_p1_desc: 'Ранний замах до отскока мяча. Развитие привычки через повторение.',
+    plan_p2_title: 'Готовая позиция',
+    plan_p2_desc: 'Согнутые колени, ракетка по центру перед собой. Split step перед каждым ударом.',
+    plan_p3_title: 'Биомеханика',
+    plan_p3_desc: 'Компактный замах, защита локтя, работа корпусом вместо руки.',
+    plan_visual_title: 'Визуальный план — 4 недели',
+    week1_label: 'Неделя 1 — Основы стойки',
+    week1_focus: 'Фокус: низкая позиция + split step',
+    week1_drills: '<strong>Упражнения:</strong><br>&bull; Стена: split step на каждом отскоке (3 подхода по 3 мин)<br>&bull; Парное: «зеркало готовности» — кто ниже при ударе соперника<br>&bull; Парное: «тревога» — партнёр хлопает, 1 шаг в низкую стойку<br>&bull; Видеоанализ: просмотр 5 мин WPT с фокусом на готовую позицию',
+    week2_label: 'Неделя 2 — Ранняя подготовка',
+    week2_focus: 'Фокус: замах до отскока',
+    week2_drills: '<strong>Упражнения:</strong><br>&bull; Стена: теневой замах — короткий свинг (50 FH + 50 BH ежедневно)<br>&bull; Парное: подающий у сетки, split step + первый шаг реакция<br>&bull; Самоконтроль: «ракетка готова» при каждом отскоке у стены<br>&bull; Продолжать упражнения Недели 1',
+    week3_label: 'Неделя 3 — Компактный свинг',
+    week3_focus: 'Фокус: защита локтя + работа корпусом',
+    week3_drills: '<strong>Упражнения:</strong><br>&bull; Резинка на локте: удары с ограничением разгибания<br>&bull; Ротация корпуса: удары с фиксированной рукой, поворот бёдер<br>&bull; Увеличение доли форхенда: 40% упражнений на правую сторону<br>&bull; Разминка: специальный стрейчинг предплечья и кисти',
+    week4_label: 'Неделя 4 — Интеграция',
+    week4_focus: 'Фокус: объединение навыков в игре',
+    week4_drills: '<strong>Упражнения:</strong><br>&bull; Игровые сеты с фокусом на готовую позицию + ранний замах<br>&bull; Видеозапись и сравнение с данными этой сессии<br>&bull; Контрольный анализ: целевые значения — колени 145°, prep 15%+<br>&bull; Парные сеты с равным распределением FH/BH',
+    sec13_title: 'Roadmap — улучшения AI-анализа',
+    road1_desc: 'Гомография и 3D-реконструкция корта для перевода пиксельных координат в реальные метры. Позволит измерять расстояния, скорости и позиционирование в абсолютных единицах.',
+    road2_desc: 'Глубокая нейросеть для классификации ударов вместо rule-based подхода. Распознавание vibora, bandeja, bajada, chiquita и других специфичных ударов падели.',
+    road3_desc: 'Две камеры (сбоку + сверху) для 3D-реконструкции движения. Устранение окклюзий и точное отслеживание обоих игроков одновременно.',
+    road4_desc: 'Калибровка через размеры корта для измерения скорости мяча в км/ч. Корреляция скорости мяча с качеством удара и позицией игрока.',
+    road5_desc: 'Камера крупного плана + CV для определения хвата ракетки. Continental, Eastern, Western — автоматическая диагностика правильности хвата для каждого типа удара.',
+    footer_info: 'Площадка: INTERPADEL &nbsp;|&nbsp; Дата генерации: 04 июня 2026 &nbsp;|&nbsp; Видеоклипы: 3 &nbsp;|&nbsp; Общее время: 17:31',
+    footer_ai_dash: 'AI Dashboards:',
+    footer_cv_dash: 'CV Pipeline Dashboards:'
+  },
+  en: {
+    nav_overview: 'Overview',
+    nav_dashboards: 'Dashboards',
+    nav_comparison: 'Comparison',
+    nav_strokes: 'Strokes',
+    nav_quality: 'Quality',
+    nav_ball: 'Ball',
+    nav_prep: 'Preparation',
+    nav_injury: 'Injuries',
+    nav_plan: 'Plan',
+    hero_title: 'Full Analysis of a <span class="gold">Training Session</span>',
+    hero_desc: 'Synthesis of data from three training video recordings at INTERPADEL. 2298 pose frames, 54 strokes, 77 ball trajectories — all metrics combined into a single analytical report.',
+    hero_total_time: 'Total time',
+    hero_pose_frames: 'Pose frames',
+    hero_strokes: 'Strokes',
+    hero_tracking: 'Tracking',
+    hero_level: 'Level',
+    sec01_title: 'Video Comparison Matrix',
+    sec01_tag: '3 clips',
+    matrix_metric: 'Metric',
+    matrix_v0: 'Video 0',
+    matrix_v1: 'Video 1',
+    matrix_v2: 'Video 2',
+    matrix_total: 'Total',
+    matrix_duration: 'Duration',
+    matrix_tracking: 'Tracking',
+    matrix_pose_frames: 'Pose frames',
+    matrix_avg_knee: 'Avg. knee angle',
+    matrix_bent_knees: 'Bent knees %',
+    matrix_early_prep: 'Early preparation',
+    matrix_max_elbow: 'Max. elbow',
+    matrix_strokes: 'Strokes',
+    sec02_title: 'Dashboards',
+    sec02_tag: '6 reports',
+    dash_v0_desc: 'Body biomechanics: joint angles, elbow injury risk, hip drop distribution, ball contact points',
+    dash_v1_desc: 'Stroke DNA: backhand dominance, 0% early preparation, partner comparison, velocity heatmap',
+    dash_v2_desc: 'Ball trajectory radar, vibora spotlight, speeds by type, court contact map',
+    dash_cv0_desc: 'Automated S6/S7 report: 6 analysis domains, coach review errors, evidence frames',
+    dash_cv1_desc: 'Automated S6/S7 report: partner contrast, zero preparation, coach recommendations',
+    dash_cv2_desc: 'Automated S6/S7 report: 41% tracking, glass mural, angle limitations',
+    dash_open: 'Open &rarr;',
+    sec03_title: 'Stroke Distribution',
+    sec03_tag: '54 strokes',
+    stroke_types_title: 'Stroke types — all videos',
+    svg_strokes: 'strokes',
+    wrist_speed_title: 'Wrist speed by stroke type',
+    th_type: 'Type',
+    th_count: 'Count',
+    th_avg_wrist: 'Avg. wrist speed',
+    wrist_speed_note: 'Wrist speed is normalized to frame scale. Higher values for overhead and vibora are expected — aggressive shots.',
+    sec04_title: 'Backhand Dominance',
+    sec04_tag: '81% of all strokes',
+    bh_tactical: 'Tactical Analysis',
+    bh_analysis: '<strong style="color:var(--coral)">81% of strokes are backhand.</strong> This is significantly above the normal distribution for a padel player (typically 50-60%). Reasons:',
+    bh_reason1: '<strong style="color:var(--ink)">Left-side court position</strong> — natural tendency toward backhand',
+    bh_reason2: '<strong style="color:var(--ink)">Forehand avoidance</strong> — possibly due to lack of confidence in the right-side shot',
+    bh_reason3: '<strong style="color:var(--ink)">Limited mobility</strong> — no movement to set up for forehand',
+    bh_reason4: '<strong style="color:var(--coral)">Predictability</strong> — opponent can easily read shot direction',
+    bh_recommendation: 'Recommendation',
+    bh_rec_text: 'Include forehand work in the training plan: at least 30% of drills on the right side, position changes between shots, footwork for forehand setup.',
+    bh_per_video: 'Distribution by video',
+    video_0: 'Video 0',
+    video_1: 'Video 1',
+    video_2: 'Video 2',
+    strokes_21: '21 strokes',
+    strokes_17: '17 strokes',
+    strokes_16: '16 strokes',
+    sec05_title: 'Stroke Quality Heatmap (DTW)',
+    quality_desc: 'Each cell is one stroke. Color = similarity to reference (ref_similarity). Green: closer to reference. Red: far from reference. Average: 0.39',
+    quality_v0: 'Video 0 — 21 strokes',
+    quality_v1: 'Video 1 — 17 strokes',
+    quality_v2: 'Video 2 — 16 strokes',
+    legend_far: 'Far from reference (<0.35)',
+    legend_mid: 'Average (0.35–0.45)',
+    legend_close: 'Close to reference (>0.45)',
+    sec06_title: 'Wrist Speed — Video Comparison',
+    wrist_observation: 'Observation',
+    wrist_obs_text: 'Video 0 shows the most aggressive play (0.34 avg). Video 1 is significantly more passive (0.20 avg), which may indicate fatigue or a focus on control. Video 2 returns to a more active style (0.31).',
+    sec07_title: 'Ball Trajectories',
+    sec07_tag: '2213 detections',
+    traj_types_title: 'Trajectory types (77 total)',
+    svg_traj_class: 'Classification by arc height and speed',
+    ball_contact_title: 'Ball Contact',
+    ball_contacts_recorded: 'Contacts recorded',
+    ball_avg_dist: 'Avg. contact distance',
+    th_video: 'Video',
+    th_contacts: 'Contacts',
+    th_ball_detections: 'Ball detections',
+    ball_contact_note: 'Low contact count is due to detection limitations (single camera, no court calibration). Actual stroke count is 54.',
+    sec08_title: 'Early Preparation Crisis',
+    sec08_tag: 'CRITICAL',
+    svg_early_prep: 'early preparation',
+    prep_crisis_heading: 'Virtually zero early stroke preparation',
+    prep_crisis_text: 'Out of 54 strokes, only in <strong style="color:var(--ink)">1% of cases</strong> the racket begins moving before the ball approaches. WPT professionals prepare the racket in <strong style="color:var(--green)">60–80%</strong> of rallies.',
+    prep_consequences: 'Consequences:',
+    prep_con1: 'No time for proper stroke positioning',
+    prep_con2: 'Swing starts too late — the shot is always defensive',
+    prep_con3: 'Loss of direction and depth control',
+    prep_con4: 'Opponent can easily read the shot',
+    sec09_title: 'Injury Risk Assessment',
+    injury_heading: 'Elbow Hyperextension — 179.4°',
+    injury_desc: 'All three video recordings show the same peak elbow extension angle — <strong style="color:var(--coral)">179.4°</strong>. This is an extreme value, close to full hyperextension.',
+    injury_risk_label: 'RISK',
+    injury_risk_text: '<strong style="color:var(--ink)">Tennis elbow (lateral epicondylitis).</strong> Constant full extension during strokes loads the ligament system. With regular training (3+/week) — high risk of chronic inflammation.',
+    injury_cause_label: 'CAUSE',
+    injury_cause_text: '<strong style="color:var(--ink)">Long swing without flexion.</strong> The player "reaches" for the ball instead of keeping a compact swing with a bent elbow (~140–160°). Late swing start aggravates the problem.',
+    injury_solution_label: 'SOLUTION',
+    injury_solution_text: '<strong style="color:var(--ink)">Compact swing.</strong> Keep the elbow slightly bent (~150°) during the contact phase. Short backswing. Use body rotation instead of the arm. Mandatory — warm-up and wrist/forearm stretching.',
+    injury_pill1: 'All 3 videos: 179.4°',
+    injury_pill2: 'Target value: 140–160°',
+    injury_pill3: 'Consistently repeated — pattern',
+    sec10_title: 'Progress Between Videos',
+    progress_card_title: 'Is there improvement? Key metric trends',
+    th_metric: 'Metric',
+    th_trend: 'Trend',
+    th_verdict: 'Verdict',
+    prog_knee_flex: 'Knee flexion',
+    verdict_worse: 'Worsened',
+    prog_bent_pct: '% bent knees',
+    verdict_unstable: 'Unstable',
+    prog_early_prep: 'Early preparation',
+    verdict_no_improve: 'Not improving',
+    prog_wrist_speed: 'Wrist speed',
+    verdict_stable: 'Stable',
+    prog_new_types: 'New stroke types',
+    verdict_progress: 'Progress',
+    verdict_improved: 'Improved',
+    progress_no_improve: 'Not improving',
+    progress_no_improve_text: 'Early preparation, elbow hyperextension, passive stance — persistent patterns with no signs of correction within a single session.',
+    progress_positive: 'Positive signals',
+    progress_positive_text: 'Vibora appearing in video 2, best ref_similarity (0.52) also in video 2. This indicates growth potential with targeted work.',
+    sec11_title: 'Top 5 Coaching Issues',
+    issue1_title: 'Passive stance — racket at hip, legs straight',
+    issue1_desc: '80% of waiting time the player stands upright, racket hanging at the hip. The partner nearby is in a low ready stance. This means losing 200–400ms of reaction time on every rally.',
+    issue1_drill: 'Drill: "Mirror" — who is lower when opponent hits',
+    issue2_title: 'Zero early racket preparation',
+    issue2_desc: '0–2% early prep ratio — critically low. Swing starts only when the ball is already in the hitting zone. The shot is always reactive, never proactive.',
+    issue2_drill: 'Drill: Wall — short shadow swing (50 FH + 50 BH)',
+    issue3_title: 'Elbow hyperextension — 179.4° consistently',
+    issue3_desc: 'All 3 videos show max elbow angle of 179.4°. Fully straight arm at contact — risk of lateral epicondylitis. Compact swing needed.',
+    issue3_drill: 'Drill: Short swing with elbow resistance band',
+    issue4_title: 'Readiness gap with partner',
+    issue4_desc: 'The partner demonstrates a proper low stance with the racket in front. The player stands upright. This creates a pair imbalance and reduces team court coverage.',
+    issue4_drill: 'Drill: Pairs — "alert" (partner claps, 1 step into low stance)',
+    issue5_title: 'Late reactive shots',
+    issue5_desc: 'Swing starts only when the ball is already close. No game reading, no preliminary movement. Shots are executed "at the last moment", losing control and power.',
+    issue5_drill: 'Drill: Pairs — server at net, split step + first reaction step',
+    sec12_title: '30-Day Training Plan',
+    sec12_tag: '3 priorities',
+    plan_priorities: 'Priority zones',
+    plan_freq_3x: '3x/week',
+    plan_freq_2x: '2x/week',
+    plan_p1_title: 'Stroke preparation',
+    plan_p1_desc: 'Early backswing before ball bounce. Building the habit through repetition.',
+    plan_p2_title: 'Ready position',
+    plan_p2_desc: 'Bent knees, racket centered in front. Split step before every shot.',
+    plan_p3_title: 'Biomechanics',
+    plan_p3_desc: 'Compact swing, elbow protection, body rotation instead of arm.',
+    plan_visual_title: 'Visual plan — 4 weeks',
+    week1_label: 'Week 1 — Stance Fundamentals',
+    week1_focus: 'Focus: low position + split step',
+    week1_drills: '<strong>Drills:</strong><br>&bull; Wall: split step on every bounce (3 sets of 3 min)<br>&bull; Pairs: "readiness mirror" — who is lower when opponent hits<br>&bull; Pairs: "alert" — partner claps, 1 step into low stance<br>&bull; Video analysis: watch 5 min of WPT focusing on ready position',
+    week2_label: 'Week 2 — Early Preparation',
+    week2_focus: 'Focus: backswing before bounce',
+    week2_drills: '<strong>Drills:</strong><br>&bull; Wall: shadow swing — short swing (50 FH + 50 BH daily)<br>&bull; Pairs: server at net, split step + first reaction step<br>&bull; Self-check: "racket ready" on every wall bounce<br>&bull; Continue Week 1 drills',
+    week3_label: 'Week 3 — Compact Swing',
+    week3_focus: 'Focus: elbow protection + body rotation',
+    week3_drills: '<strong>Drills:</strong><br>&bull; Resistance band on elbow: shots with limited extension<br>&bull; Body rotation: shots with fixed arm, hip turn<br>&bull; Increase forehand share: 40% of drills on right side<br>&bull; Warm-up: dedicated forearm and wrist stretching',
+    week4_label: 'Week 4 — Integration',
+    week4_focus: 'Focus: combining skills in match play',
+    week4_drills: '<strong>Drills:</strong><br>&bull; Game sets focusing on ready position + early backswing<br>&bull; Video recording and comparison with this session data<br>&bull; Control analysis: target values — knees 145°, prep 15%+<br>&bull; Pairs sets with even FH/BH distribution',
+    sec13_title: 'Roadmap — AI Analysis Improvements',
+    road1_desc: 'Homography and 3D court reconstruction to convert pixel coordinates to real meters. Enables measuring distances, speeds, and positioning in absolute units.',
+    road2_desc: 'Deep neural network for stroke classification instead of rule-based approach. Recognition of vibora, bandeja, bajada, chiquita, and other padel-specific shots.',
+    road3_desc: 'Two cameras (side + top) for 3D motion reconstruction. Occlusion elimination and accurate tracking of both players simultaneously.',
+    road4_desc: 'Calibration via court dimensions for measuring ball speed in km/h. Correlation of ball speed with stroke quality and player position.',
+    road5_desc: 'Close-up camera + CV for racket grip detection. Continental, Eastern, Western — automatic grip correctness diagnosis for each stroke type.',
+    footer_info: 'Venue: INTERPADEL &nbsp;|&nbsp; Generated: June 04, 2026 &nbsp;|&nbsp; Video clips: 3 &nbsp;|&nbsp; Total time: 17:31',
+    footer_ai_dash: 'AI Dashboards:',
+    footer_cv_dash: 'CV Pipeline Dashboards:'
+  }
+};
+
+let currentLang = 'ru';
+
+function setLang(lang) {
+  currentLang = lang;
+  document.documentElement.lang = lang;
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === lang.toUpperCase());
+  });
+  const dict = I18N[lang];
+  if (!dict) return;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key] !== undefined) el.textContent = dict[key];
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => {
+    const key = el.getAttribute('data-i18n-html');
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+}
+</script>
+</body>
+</html>

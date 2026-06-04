@@ -16,11 +16,70 @@ from padel_ai_coach.report.models import (
     MonthlyPlan,
     Observation,
     PriorityZone,
+    ShootingTip,
     TimeRange,
     TrainingRecommendations,
 )
 from padel_ai_coach.report.validator import validate_coaching_report
 from padel_ai_coach.shared.manifest import utc_now_iso
+
+
+def _build_shooting_guide(
+    domains: dict,
+    track_summary: dict | None = None,
+) -> list[ShootingTip]:
+    """Generate camera and filming recommendations based on analysis gaps."""
+    tips: list[ShootingTip] = []
+
+    # Grip is almost always insufficient — recommend close-up
+    grip = domains.get("grip", {})
+    if grip.get("confidence") == "insufficient_footage":
+        tips.append(ShootingTip(
+            tip="Снимите 10-секундный крупный план кисти и хвата ракетки.",
+            reason="Ракурс не позволяет оценить хват — кисть/ракетка не видны стабильно.",
+        ))
+
+    # Low tracking quality — camera placement issue
+    if track_summary:
+        tracked = float(track_summary.get("tracked_frame_ratio", 1.0))
+        ambiguous = float(track_summary.get("ambiguous_frame_ratio", 0.0))
+        if tracked < 0.7:
+            tips.append(ShootingTip(
+                tip="Снимайте с угла baseline (задняя линия), не через сетку и не через забор.",
+                reason=f"Трекинг игрока покрыл только {tracked:.0%} кадров — камера теряет игрока.",
+            ))
+        if ambiguous > 0.3:
+            tips.append(ShootingTip(
+                tip="Наденьте футболку контрастного цвета, отличающуюся от партнёра и соперников.",
+                reason=f"В {ambiguous:.0%} кадров система не может уверенно отличить вас от других игроков.",
+            ))
+
+    # Positioning is always low without court calibration
+    pos = domains.get("positioning_tactics", {})
+    if pos.get("confidence") in ("low", "insufficient_footage"):
+        tips.append(ShootingTip(
+            tip="Зафиксируйте камеру на штативе на уровне пояса, с угла baseline — это позволит калибровать корт.",
+            reason="Без стабильного ракурса невозможно точно оценить позиционирование и глубину.",
+        ))
+
+    # Count insufficient domains
+    insufficient = sum(
+        1 for d in domains.values()
+        if d.get("confidence") == "insufficient_footage"
+    )
+    if insufficient >= 3:
+        tips.append(ShootingTip(
+            tip="Попробуйте снять матч с двух ракурсов: baseline + боковая линия.",
+            reason=f"{insufficient} из 6 блоков анализа не имеют достаточных данных с камеры.",
+        ))
+
+    # Always add the ideal setup tip
+    tips.append(ShootingTip(
+        tip="Идеальная съёмка: задний угол baseline, камера на уровне пояса, штатив, полный корт в кадре.",
+        reason="Этот ракурс даёт максимум данных для всех 6 блоков анализа.",
+    ))
+
+    return tips
 
 
 def _ms_to_timecode(ms: float) -> str:
@@ -96,6 +155,7 @@ def build_report(
     *,
     scope_label: str | None = None,
     video_gate: dict | None = None,
+    track_summary: dict | None = None,
 ) -> CoachingReport:
     domains = analysis["domains"]
     blocks = AnalysisBlocks(
@@ -242,6 +302,8 @@ def build_report(
         seen.add(z.zone)
         unique_zones.append(z)
 
+    shooting_guide = _build_shooting_guide(domains, track_summary)
+
     report = CoachingReport(
         metadata=Metadata(
             generated_at=utc_now_iso(),
@@ -270,6 +332,7 @@ def build_report(
             ],
         ),
         analysis_blocks=blocks,
+        shooting_guide=shooting_guide,
     )
     validate_coaching_report(report)
     return report
@@ -279,7 +342,15 @@ def run_s5_generate_report(run_dir: Path, run_id: str) -> Path:
     analysis = json.loads((run_dir / "s4-analyze-technique" / "analysis_summary.json").read_text(encoding="utf-8"))
     stage_dir = run_dir / "s5-generate-report"
     stage_dir.mkdir(parents=True, exist_ok=True)
-    report = build_report(run_id, analysis)
+
+    # Load track summary for shooting guide recommendations
+    track_summary: dict | None = None
+    track_path = run_dir / "s3-identify-player" / "player_track.json"
+    if track_path.exists():
+        track_data = json.loads(track_path.read_text(encoding="utf-8"))
+        track_summary = track_data.get("summary")
+
+    report = build_report(run_id, analysis, track_summary=track_summary)
     out = stage_dir / "coaching_report.json"
     out.write_text(
         json.dumps(report.model_dump(mode="json", exclude_none=True), indent=2, ensure_ascii=False),

@@ -7,7 +7,7 @@ import typer
 from padel_ai_coach.cli.orchestrator import PipelineRunner
 from padel_ai_coach.report.validator import CoachingReportValidator
 from padel_ai_coach.shared.manifest import StageParams
-from padel_ai_coach.shared.paths import DEFAULT_INPUT_DIR, DEFAULT_RUNS_DIR, REPO_ROOT
+from padel_ai_coach.shared.paths import DEFAULT_INPUT_DIR, DEFAULT_OUTPUT_DIR, DEFAULT_RUNS_DIR, REPO_ROOT
 from padel_ai_coach.shared.types import StageId
 
 app = typer.Typer(add_completion=False, help="Padel AI Coach — video analysis pipeline")
@@ -108,6 +108,7 @@ def run_pipeline(
     court_roi_top: float = typer.Option(
         0.35, "--court-roi-top", help="Fraction of frame height excluded from the top (poster band)"
     ),
+    llm_report: bool = typer.Option(False, "--llm/--no-llm", help="Use LLM for coaching narrative (requires openai package + API key)"),
     from_stage: str | None = typer.Option(None, help="Start stage id"),
     to_stage: str | None = typer.Option(None, help="End stage id"),
     publish: bool = typer.Option(True, help="Copy report to output/"),
@@ -130,7 +131,7 @@ def run_pipeline(
     fs = StageId(from_stage) if from_stage else None
     ts = StageId(to_stage) if to_stage else None
     runner = PipelineRunner()
-    result = runner.run(source, params=params, from_stage=fs, to_stage=ts, publish=publish)
+    result = runner.run(source, params=params, from_stage=fs, to_stage=ts, publish=publish, use_llm=llm_report)
     typer.echo(f"Done: {result}")
 
 
@@ -207,6 +208,42 @@ def generate_dashboard(
         publish=not no_publish,
     )
     typer.echo(f"Dashboards: {result}")
+
+
+@app.command("visualize")
+def visualize(
+    run: Path = typer.Option(..., "--run", help="Existing run directory (e.g. runs/20260603-200222-39057d)"),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Output MP4 path (default: output/diagnostic_overlay.mp4)"),
+    fps: float = typer.Option(5.0, "--fps", help="Playback FPS for the output video"),
+    max_frames: int = typer.Option(0, "--max-frames", help="Limit to N frames (0 = all)"),
+    video: int | None = typer.Option(None, "--video", help="Only process frames from this video index"),
+    trail: int = typer.Option(10, "--trail", help="Ball trail length (recent positions)"),
+) -> None:
+    """Build a diagnostic overlay video with player bbox, pose skeleton, and ball position."""
+    import logging
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+    run_dir = run.resolve() if run.is_absolute() else (REPO_ROOT / run).resolve()
+    if not (run_dir / "run_manifest.json").exists():
+        run_dir = (DEFAULT_RUNS_DIR / run.name).resolve()
+    if not (run_dir / "run_manifest.json").exists():
+        typer.echo(f"Error: run directory not found: {run_dir}", err=True)
+        raise typer.Exit(1)
+
+    out_path = output or (DEFAULT_OUTPUT_DIR / "diagnostic_overlay.mp4")
+
+    from padel_ai_coach.cv.visualization import build_visualization_video
+
+    result = build_visualization_video(
+        run_dir,
+        out_path,
+        sample_fps=fps,
+        max_frames=max_frames,
+        ball_trail_length=trail,
+        video_filter=video,
+    )
+    typer.echo(f"Diagnostic video: {result}")
 
 
 if __name__ == "__main__":

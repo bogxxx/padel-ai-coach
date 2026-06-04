@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from padel_ai_coach.analysis.pose_collect import collect_pose_frames
-from padel_ai_coach.cv.metrics.analysis import analyze_pose_series
+from padel_ai_coach.cv.metrics.analysis import analyze_pose_series_full
 from padel_ai_coach.report.builder import build_report
 from padel_ai_coach.shared.manifest import StageParams
 
@@ -30,20 +30,35 @@ def analyze_tracks_by_video(
         pose_frames, skipped = collect_pose_frames(
             track_items, params.player_confidence_threshold, video_index=vi
         )
-        domains = analyze_pose_series(pose_frames)
+        result = analyze_pose_series_full(pose_frames, dominant=params.dominant_hand)
         domain_payload = {}
-        for key, domain in domains.items():
+        for key, domain in result.domains.items():
             domain_payload[key] = {
                 "domain": domain.domain,
                 "confidence": domain.confidence,
                 "observations": [o.as_dict() for o in domain.observations],
             }
+        stroke_events_payload = [
+            {
+                "start_idx": e.start_idx,
+                "peak_idx": e.peak_idx,
+                "end_idx": e.end_idx,
+                "start_ms": e.start_ms,
+                "peak_ms": e.peak_ms,
+                "end_ms": e.end_ms,
+                "type_hint": e.type_hint,
+                "wrist_velocity": round(e.wrist_velocity, 4),
+                "hip_drop": round(e.hip_drop, 4),
+            }
+            for e in result.stroke_events
+        ]
         out[vi] = {
             "video_index": vi,
             "pose_frames_analyzed": len(pose_frames),
             "frames_skipped_low_confidence": skipped,
             "camera_mode": camera_mode,
             "domains": domain_payload,
+            "stroke_events": stroke_events_payload,
         }
     return out
 

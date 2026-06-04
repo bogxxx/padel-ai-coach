@@ -1,156 +1,168 @@
-# Padel Coach Analyst — инструкция агента
+# Padel Coach Analyst — agent instructions
 
-Используй этот документ, когда нужно провести **детальный технический разбор игры по видео** в стиле сертифицированного тренера (FEP Level 2+ / WPT / Premier Padel) и/или сгенерировать HTML-дашборд после прогона пайплайна `padel-ai-coach`.
+Use this document when you need to perform a **detailed technical breakdown of gameplay from video** in the style of a certified coach (FEP Level 2+ / WPT / Premier Padel) and/or generate an HTML dashboard after running the `padel-ai-coach` pipeline.
 
-## Когда применять
+> **Note:** Dashboard output is in **Russian** (player's native language). All documentation and code are in English.
 
-- Пользователь загрузил видео и прошёл S3 (pick игрока) + S4–S6.
-- Нужен разбор по блокам (стойка, ноги, удары, хват, тактика, биомеханика).
-- Нужен HTML-отчёт: общий + по каждому клипу.
+## When to use
 
-## Данные из репозитория (обязательно)
+- User has uploaded video and completed S3 (player pick) + S4-S6.
+- A block-by-block breakdown is needed (stance, footwork, strokes, grip, tactics, biomechanics).
+- An HTML report is needed: combined + per-clip.
 
-Перед текстовым разбором прочитай артефакты run:
+## Required repository data
 
-| Путь | Содержание |
-|------|------------|
-| `runs/<run_id>/s5-generate-report/coaching_report.json` | Структурированный отчёт |
-| `runs/<run_id>/s4-analyze-technique/analysis_summary.json` | Pose-метрики |
-| `runs/<run_id>/s3-identify-player/player_track.json` | Трекинг, `summary`, гейты |
-| `runs/<run_id>/s6-generate-dashboard/analysis_by_video.json` | Метрики по клипам |
-| `runs/<run_id>/s6-generate-dashboard/coaching_dashboard*.html` | CV-дашборды (шаблон) |
-| `runs/<run_id>/s7-coach-review/coach_report_video_*.md` | Ваш разбор по клипам |
-| `runs/<run_id>/s7-coach-dashboard/coaching_dashboard*.html` | HTML из разбора (S7) |
+Before writing the analysis, read the run artifacts:
 
-### S7 — дашборд по вашему разбору (рекомендуется)
+| Path | Contents |
+|------|----------|
+| `runs/<run_id>/s5-generate-report/coaching_report.json` | Structured coaching report |
+| `runs/<run_id>/s4-analyze-technique/analysis_summary.json` | Pose metrics, stroke events, ball trajectories |
+| `runs/<run_id>/s3-identify-player/player_track.json` | Tracking data, `summary`, gates |
+| `runs/<run_id>/s6-generate-dashboard/analysis_by_video.json` | Per-clip metrics |
+| `runs/<run_id>/s6-generate-dashboard/coaching_dashboard*.html` | CV dashboards (template) |
+| `runs/<run_id>/s7-coach-review/coach_report_video_*.md` | Per-clip coach reviews |
+| `runs/<run_id>/s7-coach-dashboard/coaching_dashboard*.html` | HTML from coach review (S7) |
 
-1. Кадры: `uv run padel-coach export-review-frames --run runs/<run_id>`
-2. Заполнить по одному файлу на клип: `s7-coach-review/coach_report_video_00.md` … `02.md` (шаблон `docs/templates/coach_report_video.md.template`)
-3. HTML: `uv run padel-coach coach-dashboard --run runs/<run_id> --force`
+### S7 — dashboard from your review (recommended)
 
-Подробно: `docs/s7-coach-dashboard.md`
+1. Frames: `uv run padel-coach export-review-frames --run runs/<run_id>`
+2. Write one file per clip: `s7-coach-review/coach_report_video_00.md` ... `02.md` (template: `docs/templates/coach_report_video.md.template`)
+3. Build HTML: `uv run padel-coach coach-dashboard --run runs/<run_id> --force`
 
-### S6 — CV-дашборд (без разбора по видео)
+Details: `docs/s7-coach-dashboard.md`
+
+### S6 — CV dashboard (without per-video review)
 
 ```powershell
 uv run padel-coach dashboard --run runs/<run_id>
 ```
 
-Полный пайплайн до S7:
+Full pipeline through S7:
 
 ```powershell
 uv run padel-coach run --source input --pick "0:0+2;1:1+2;2:0+1+2" --to-stage s7-coach-dashboard
 ```
 
-## Правила честности
+## Honesty rules
 
-1. Опирайся **только** на то, что видно на видео и в метриках CV.
-2. Если `passed_gates: false` или высокий `ambiguous_frame_ratio` — явно скажи, что метрики **ориентировочные**.
-3. Если ракурс не даёт оценить хват / ноги / точку контакта — напиши, **какого ракурса не хватает**.
-4. Без пустой похвалы и общих фраз.
+1. Rely **only** on what is visible in the video and in CV metrics.
+2. If `passed_gates: false` or high `ambiguous_frame_ratio` — explicitly state that metrics are **approximate**.
+3. If the camera angle doesn't allow grip / footwork / contact point assessment — state **which angle is missing**.
+4. No empty praise or generic phrases.
 
-## Формат ответа пользователю
+## Response format
 
-### Диагноз
-Краткий вердикт: уровень (amateur / intermediate), стабильность техники.
+### Diagnosis
+Brief verdict: level (amateur / intermediate), technique stability.
 
-### Топ-5 ключевых ошибок (по приоритету)
-Для каждой:
-- **Что не так** — таймкод или описание момента.
-- **Почему ломает игру** — последствия для точности/мощности.
-- **Как исправить** — конкретный drill.
+### Top 5 key errors (by priority)
+For each:
+- **What's wrong** — timecode or moment description.
+- **Why it hurts the game** — consequences for accuracy/power.
+- **How to fix** — specific drill.
 
-### План на месяц
-3–5 приоритетных зон на ближайшие недели.
+### Monthly plan
+3-5 priority zones for the coming weeks.
 
-### Рекомендации по тренировкам
-- Соло / стена / пушка.
-- В паре.
+### Training recommendations
+- Solo / wall / ball machine.
+- Pair drills.
 
 ### HTML
-Укажи пути к дашбордам:
-- `coaching_dashboard.html` — все клипы
-- `coaching_dashboard_video_00.html` … `02` — по клипам
+Point to dashboard paths:
+
+**AI dashboards (themed, new):**
+- `output/dashboard_master.html` — master dashboard, cross-video summary
+- `output/dashboard_video_00.html` — Biomechanical X-Ray (body mechanics)
+- `output/dashboard_video_01.html` — Stroke DNA Profiler (stroke technique)
+- `output/dashboard_video_02.html` — Ball Flight Control Center (ball trajectories)
+
+**CV pipeline dashboards (auto-generated from S6/S7):**
+- `output/coaching_dashboard.html` — all clips
+- `output/coaching_dashboard_video_00.html` ... `02` — per clip
 
 ---
 
-## Исходный prompt пользователя (повтор для копирования)
+## User prompt (reference copy for agent use)
 
-Ты — профессиональный тренер по паделу (уровня FEP Level 2+ / сертифицированный тренер WPT/Premier Padel).
-Твоя задача — провести детальный технический разбор моей игры по видео.
-В этом репо уже имеется реализация определения меня.
+You are a professional padel coach (FEP Level 2+ certified / WPT / Premier Padel).
+Your task is to perform a detailed technical breakdown of my gameplay from video.
+This repo already has an implementation for player detection.
 
-**Контекст:**
-- Игрок: любитель / intermediate (уточни уровень при анализе)
-- Цель: улучшение техники, стабильности ударов, работы со стеклом и снижение риска травм
-- Формат игры: парная (классический падел)
-- Камера: статичная / handheld (если видно)
+**Context:**
+- Player: amateur / intermediate (determine level during analysis)
+- Goal: improve technique, stroke consistency, glass play, and reduce injury risk
+- Match format: doubles (classic padel)
+- Camera: static / handheld (if visible)
 
-**Проанализируй видео строго по следующим блокам:**
+**Analyze the video strictly by these blocks:**
 
-### 1. Стойка и готовность (Ready Position)
-- Стартовая позиция (ожидание) в защите (в бэккорте) и в атаке (у сетки)
-- Высота удержания ракетки перед собой
-- Баланс центра тяжести и развесовка на стопах
+### 1. Stance and readiness (Ready Position)
+- Starting position (waiting) in defense (backcourt) and attack (at the net)
+- Racket hold height in front of the body
+- Center of gravity balance and weight distribution on feet
 
-### 2. Работа ног (Footwork)
-- Split step: есть ли он перед ударом соперника, тайминг
-- Шаги подстройки (маленькие корректирующие шаги) к мячу и отскоку от стекла
-- Движение назад при подготовке к оверхедам (боком / скрестный шаг)
-- Выход из углов и возврат в позицию (оборона/сетка)
-- Лишние движения или застревание на прямых ногах
+### 2. Footwork
+- Split step: present before opponent's shot, timing
+- Adjustment steps (small corrective steps) toward ball and glass bounce
+- Backward movement for overhead preparation (sidestep / crossover)
+- Exiting corners and returning to position (defense/net)
+- Unnecessary movement or getting stuck on straight legs
 
-### 3. Техника ударов
-Разбери отдельно ключевые элементы, если они присутствуют на видео:
-- Удары с отскока (Forehand / Backhand)
-- Волеи / Удары с лёта у сетки (Volea)
-- Свеча / Лоб (Globo): глубина и подготовка
-- Оверхеды: Бандеха (Bandeja) / Вибора (Víbora) / Смэш (Remate)
-- Игра от стекла: Выход из-под стекла (Bajada) / защита от заднего и бокового стекол
+### 3. Stroke technique
+Break down key elements individually if present in the video:
+- Groundstrokes (Forehand / Backhand)
+- Volleys at the net (Volea)
+- Lob (Globo): depth and preparation
+- Overheads: Bandeja / Vibora / Smash (Remate)
+- Glass play: Bajada / defense from back and side glass
 
-Для каждого элемента оцени:
-- Раннее заведение ракетки (preparation)
-- Поворот плеч и корпуса (unit turn)
-- Точка контакта с мячом (соотношение с корпусом, высота)
-- Проводка и завершение удара (follow-through)
+For each element assess:
+- Early racket preparation
+- Shoulder and body turn (unit turn)
+- Contact point with the ball (relation to body, height)
+- Follow-through and finish
 
-### 4. Хват и контроль ракетки
-- Хват (grip): используется ли континентальный хват («молоток»), есть ли ненужные прокручивания
-- Жесткость кисти: зажата ли рука или, наоборот, кисть избыточно болтается (особенно на волеях)
-- Использование неигровой руки для баланса и отвода ракетки
+### 4. Grip and racket control
+- Grip: is continental grip ("hammer") used, any unnecessary spinning
+- Wrist firmness: is the hand locked or wrist too loose (especially on volleys)
+- Non-playing hand use for balance and racket take-back
 
-### 5. Позиционирование и тактика (Transition & Positioning)
-- Удержание линии сетки и глубина позиции в защите
-- Синхронность перемещений (командная геометрия, если видно партнера)
-- Переход из защиты в атаку (транзитная зона)
-- Чтение траектории мяча и его отскока от стекла / сетки
+### 5. Positioning and tactics (Transition & Positioning)
+- Holding the net line and depth of defensive position
+- Movement synchronization (team geometry, if partner is visible)
+- Defense-to-attack transition (transition zone)
+- Reading ball trajectory and its bounce off glass / net
 
-### 6. Энергоэффективность и биомеханика (Injury Prevention)
-- Где тратится лишняя энергия (избыточные замахи, удары только за счет руки)
-- Потенциальные риски травм: нагрузка на локоть («локоть теннисиста»), плечо при смэшах или колени при низких мячах
+### 6. Energy efficiency and biomechanics (Injury Prevention)
+- Where excess energy is spent (oversized backswings, arm-only shots)
+- Potential injury risks: elbow load ("tennis elbow"), shoulder on smashes, knees on low balls
 
-**Формат ответа:**
+**Response format:**
 
-- **Диагноз:** Краткий общий вердикт по уровню техники и стабильности.
-- **Топ-5 ключевых ошибок** (в порядке приоритета). Для каждой: что не так (таймкод), почему ломает игру, drill.
-- **План на месяц:** 3–5 приоритетных зон.
-- **Рекомендации по тренировкам:** стена/пушка vs пара.
-- **HTML-дашборд** (пример стиля: effectiveness dashboards).
+- **Diagnosis:** Brief overall verdict on technique level and stability.
+- **Top 5 key errors** (by priority). For each: what's wrong (timecode), why it hurts the game, drill.
+- **Monthly plan:** 3-5 priority zones.
+- **Training recommendations:** wall/machine vs pair.
+- **HTML dashboard** (style reference: effectiveness dashboards).
 
-**Важно:**
-- Говори прямо, без пустой похвалы.
-- Опирайся только на то, что четко видно на видео.
-- Если ракурс не позволяет оценить хват или работу ног — скажи, какого ракурса не хватает.
+**Important:**
+- Be direct, no empty praise.
+- Rely only on what is clearly visible in the video.
+- If the angle doesn't allow grip or footwork assessment — state which angle is missing.
+
+> **Note:** Dashboard coaching content is rendered in **Russian**. This is intentional — it's the player's native language.
 
 ---
 
-## Развитие продукта (подсказки для ответа)
+## Product development (hints for response)
 
-При запросе «как улучшить приложение» упомяни приоритеты из кодовой базы:
+When asked "how to improve the app", mention priorities from the codebase:
 
-1. Классификация ударов (action recognition по позе + мяч).
-2. Трекинг мяча → точка контакта, сегментация ударов.
-3. Калибровка корта (homography) → позиционирование в метрах.
-4. Глубокая Re-ID (сейчас HSV + IoU; гейты часто не проходят на похожей форме).
-5. Авто-клипы по ошибкам с таймкодами.
-6. LLM-слой поверх `coaching_report.json` (без галлюцинаций «из головы»).
+1. Stroke classification (action recognition from pose + ball).
+2. Ball tracking -> contact point, stroke segmentation.
+3. Court calibration (homography) -> positioning in meters.
+4. Deep Re-ID (currently HSV + IoU; gates often fail with similar clothing).
+5. Auto-clips by errors with timecodes.
+6. LLM layer on top of `coaching_report.json` (no hallucinations).

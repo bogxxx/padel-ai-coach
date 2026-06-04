@@ -85,6 +85,11 @@ class AnalysisBlocks(BaseModel):
     biomechanics_injury_prevention: AnalysisBlock
 
 
+class ShootingTip(BaseModel):
+    tip: str
+    reason: str
+
+
 class CoachingReport(BaseModel):
     metadata: Metadata
     diagnosis: Diagnosis
@@ -92,6 +97,7 @@ class CoachingReport(BaseModel):
     monthly_plan: MonthlyPlan
     training_recommendations: TrainingRecommendations
     analysis_blocks: AnalysisBlocks
+    shooting_guide: list[ShootingTip] | None = None
 
     def to_json_dict(self) -> dict:
         return self.model_dump(mode="json")

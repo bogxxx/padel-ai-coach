@@ -1,0 +1,172 @@
+{
+  "metadata": {
+    "schema_version": "1.0.0",
+    "generated_at": "2026-06-02T23:22:32Z",
+    "source_run_id": "val-pick",
+    "player_level": "intermediate",
+    "match_format": "doubles",
+    "language": "ru",
+    "camera_assessment": {
+      "angle_description": "Статичная/handheld камера; один ракурс, без калибровки корта.",
+      "sufficient_for_analysis": true,
+      "limited_domains": [
+        "grip"
+      ]
+    }
+  },
+  "diagnosis": {
+    "verdict": "Intermediate с нестабильной готовностью и работой ног; техника ударов требует уточнения по другим ракурсам.",
+    "technique_level": "intermediate",
+    "stability": "mixed"
+  },
+  "key_errors": [
+    {
+      "priority_rank": 1,
+      "observation": {
+        "description": "Игра на прямых ногах в ожидании (00:00:10).",
+        "time_range": {
+          "start": "00:00:10",
+          "end": "00:00:10"
+        }
+      },
+      "game_impact": "Медленный старт к низким мячам и слабая стабильность у стекла.",
+      "fix_drill": "Wall ready: у стенки — мяч от стекла, стойка с согнутыми коленями, ракетка перед корпусом."
+    },
+    {
+      "priority_rank": 2,
+      "observation": {
+        "description": "Переразгибание локтя до 179.5° (00:00:42).",
+        "time_range": {
+          "start": "00:00:42",
+          "end": "00:00:42"
+        }
+      },
+      "game_impact": "Риск перегрузки локтя при повторяющихся ударах только за счёт руки.",
+      "fix_drill": "Shadow FH/BH: укороченный замах, финиш у плеча; 3×50 повторов без мяча."
+    }
+  ],
+  "monthly_plan": {
+    "priority_zones": [
+      {
+        "zone": "Ready position",
+        "focus": "Колени согнуты, ракетка в центре",
+        "weekly_goal": "3 сессии"
+      },
+      {
+        "zone": "Footwork",
+        "focus": "Split step + мелкие шаги",
+        "weekly_goal": "3 сессии"
+      },
+      {
+        "zone": "Biomechanics",
+        "focus": "Короткий замах, локоть",
+        "weekly_goal": "2 сессии"
+      }
+    ]
+  },
+  "training_recommendations": {
+    "wall_solo_drills": [
+      {
+        "name": "Split-step wall",
+        "instructions": "У стенки: split step на каждый отскок, 3×3 мин."
+      },
+      {
+        "name": "Short swing shadow",
+        "instructions": "50 FH + 50 BH с укороченным замахом."
+      }
+    ],
+    "pair_drills": [
+      {
+        "name": "Feeder reaction",
+        "instructions": "Партнёр у сетки подаёт — ты split step + первый шаг."
+      }
+    ]
+  },
+  "analysis_blocks": {
+    "ready_position": {
+      "summary": "avg_knee_flexion_deg: 157.2 — Средний угол в коленях; <145° — признак более низкой стойки.",
+      "observations": [
+        {
+          "text": "avg_knee_flexion_deg: 157.2 — Средний угол в коленях; <145° — признак более низкой стойки.",
+          "time_range": {
+            "start": "00:00:10",
+            "end": "00:00:10"
+          }
+        },
+        {
+          "text": "upright_stance: 20% frames with flexed knees — Часто играешь на более прямых ногах в ожидании.",
+          "time_range": {
+            "start": "00:00:10",
+            "end": "00:00:10"
+          }
+        }
+      ],
+      "confidence": "medium"
+    },
+    "footwork": {
+      "summary": "split_step_events: 175 — Обнаружены вертикальные импульсы бёдер, похожие на split step.",
+      "observations": [
+        {
+          "text": "split_step_events: 175 — Обнаружены вертикальные импульсы бёдер, похожие на split step.",
+          "time_range": {
+            "start": "00:00:10",
+            "end": "00:00:10"
+          }
+        }
+      ],
+      "confidence": "medium"
+    },
+    "stroke_technique": {
+      "summary": "early_racket_prep_ratio: 0.01 — Доля кадров с высоким положением кисти относительно плеч (ранняя подготовка).",
+      "observations": [
+        {
+          "text": "early_racket_prep_ratio: 0.01 — Доля кадров с высоким положением кисти относительно плеч (ранняя подготовка).",
+          "time_range": {
+            "start": "00:00:01",
+            "end": "00:00:01"
+          }
+        }
+      ],
+      "confidence": "medium"
+    },
+    "grip": {
+      "summary": "Недостаточно данных с камеры для уверенной оценки.",
+      "observations": [
+        {
+          "text": "grip_visibility: blocked — Ракурс не позволяет оценить хват — кисть/ракетка не видны стабильно.",
+          "time_range": {
+            "start": "00:00:01",
+            "end": "00:00:01"
+          }
+        }
+      ],
+      "confidence": "insufficient_footage"
+    },
+    "positioning_tactics": {
+      "summary": "depth_movement_proxy: 0.4059999883174896 — Proxy глубины по вертикальному смещению бёдер; без калибровки корта.",
+      "observations": [
+        {
+          "text": "depth_movement_proxy: 0.4059999883174896 — Proxy глубины по вертикальному смещению бёдер; без калибровки корта.",
+          "time_range": {
+            "start": "00:00:02",
+            "end": "00:00:02"
+          }
+        }
+      ],
+      "confidence": "low"
+    },
+    "biomechanics_injury_prevention": {
+      "summary": "max_elbow_extension_deg: 179.5 — Пик разгибания локтя; >165° при частых ударах — риск перегрузки.",
+      "observations": [
+        {
+          "text": "max_elbow_extension_deg: 179.5 — Пик разгибания локтя; >165° при частых ударах — риск перегрузки.",
+          "time_range": {
+            "start": "00:00:42",
+            "end": "00:00:42"
+          }
+        }
+      ],
+      "confidence": "high"
+    }
+  }
+}

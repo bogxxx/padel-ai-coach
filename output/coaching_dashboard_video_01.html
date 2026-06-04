@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Технический разбор — Клип 1</title>
+<style>
+:root{--bg:#0b1220;--card:#13203a;--line:#22324f;--ink:#e8eefc;--muted:#93a3c2;--court:#2f7be4;--acc:#c6f042;--warn:#f2b13b;--bad:#ef5d6b;--ok:#36c692;--na:#7b8aa8}
+*{box-sizing:border-box} body{margin:0;background:#0b1220;color:var(--ink);font:15px/1.55 Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+header.hero{padding:40px 20px 28px;border-bottom:1px solid var(--line);background:radial-gradient(900px 300px at 10% -20%,rgba(47,123,228,.25),transparent)}
+.hero-inner{max-width:1180px;margin:0 auto} h1{margin:12px 0 6px;font-size:30px} .accent{color:var(--acc)}
+.sub{color:var(--muted);max-width:760px} .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px}
+.pill b{color:var(--acc)}
+nav.toc{position:sticky;top:0;z-index:20;background:rgba(10,16,30,.9);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .row{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px}
+nav.toc a{color:var(--muted);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:8px}
+nav.toc a:hover{color:var(--ink);background:var(--card)}
+section{margin-top:36px} .sec-head h2{margin:0;font-size:21px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:860px){.grid.g2{grid-template-columns:1fr}}
+.quality{border:1px solid #5a3b12;background:#1a1407;border-radius:14px;padding:16px;margin-top:28px}
+.quality ul{color:#e7d9bd} .note{color:var(--muted);font-size:12.5px}
+.err{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px}
+.err .rank{font-size:22px;font-weight:800;background:var(--acc);color:#0a1322;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.err h4{margin:0 0 4px;font-size:15px} .tc{font-family:monospace;font-size:12px;color:var(--court);margin-left:8px}
+.row2{color:var(--muted);font-size:13.5px;margin-top:6px} .drill{margin-top:8px;padding:8px 10px;border:1px dashed var(--court);border-radius:8px;font-size:13.5px}
+.badge{font-size:11px;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line)}
+.b-high{background:var(--ok);color:#061a12} .b-med{background:var(--warn);color:#1c1304}
+.b-low{background:var(--bad);color:#2a0c10} .b-na{background:var(--na);color:#0c1322}
+.conf-row{display:flex;justify-content:space-between;align-items:center}
+.metric .v{font-size:26px;font-weight:800;color:var(--acc)} .metric .u{color:var(--muted);font-size:12px;margin-left:8px}
+.bar{height:8px;border-radius:6px;background:#0c1730;border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--court),#5aa0ff)}
+.bar.good > i{background:linear-gradient(90deg,#1d7a53,var(--ok))}
+.bar.warnb > i{background:linear-gradient(90deg,#9a7414,var(--warn))}
+.bar.badb > i{background:linear-gradient(90deg,#8e2932,var(--bad))}
+.lead{color:var(--muted);font-size:13px}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{width:100%;height:200px;object-fit:cover;display:block}
+figure figcaption{padding:8px 10px;font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-size:11px;text-transform:uppercase}
+footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.lang-switch{position:fixed;top:12px;right:12px;z-index:10000;display:flex;gap:0;border-radius:6px;overflow:hidden;border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace;font-size:.75rem}
+.lang-btn{padding:6px 14px;background:var(--card);color:var(--muted);border:none;cursor:pointer;transition:background .2s,color .2s;font-family:ui-monospace,Consolas,monospace;font-size:.75rem}
+.lang-btn.active{background:var(--acc);color:#0a1322;font-weight:700}
+.lang-btn:hover:not(.active){background:var(--bg)}
+</style>
+</head>
+<body>
+<div class="lang-switch">
+  <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+<header class="hero"><div class="hero-inner">
+  <div class="sub" style="font-weight:700">PADEL AI COACH · S6 dashboard</div>
+  <h1 data-i18n="hero_title">Технический разбор — Клип 1</h1>
+  <p class="sub" data-i18n="hero_summary">Клип 1 — normalized_01.mp4; колени ~161°; низкая стойка в 14% кадров; split step зафиксирован; ранняя подготовка редкая; пик локтя 179°.</p>
+  <p class="sub" style="margin-top:8px" data-i18n-html="hero_dashboards">Дашборды: <a href="coaching_dashboard.html">Общий</a> · <a href="coaching_dashboard_video_00.html">Клип 0</a> · <a href="coaching_dashboard_video_02.html">Клип 2</a></p>
+  <div class="pills">
+    <span class="pill">run: <b class="mono">20260603-200222-39057d</b></span>
+    <span class="pill" data-i18n-html="pill_level">уровень: <b>intermediate</b></span>
+    <span class="pill" data-i18n-html="pill_stability">стабильность: <b>unstable</b></span>
+    <span class="pill" data-i18n-html="pill_limits">ограничения: <b>grip</b></span>
+  </div>
+</div></header>
+<nav class="toc"><div class="row">
+  <a href="dashboard_master.html" style="color:var(--acc);font-weight:700">&larr; Master Dashboard</a>
+  <a href="#quality" data-i18n="nav_quality">Качество</a><a href="#diagnosis" data-i18n="nav_diagnosis">Диагноз</a><a href="#errors" data-i18n="nav_errors">Ошибки</a>
+  <a href="#blocks" data-i18n="nav_blocks">6 блоков</a><a href="#evidence" data-i18n="nav_evidence">Кадры</a><a href="#plan" data-i18n="nav_plan">План</a><a href="#drills" data-i18n="nav_drills">Тренировки</a><a href="#guide" data-i18n="nav_guide">Съёмка</a>
+</div></nav>
+<div class="wrap">
+<section id="quality"><div class="quality">
+  <h3 data-i18n-html="quality_heading">⚠️ Качество данных (<b style='color:var(--warn)'>НЕ пройдены</b>)</h3>
+  <ul data-i18n-html="quality_list"><li>tracked_frame_ratio: <b>0.684</b> (порог ≥0.70)</li><li>reacquired_ratio: <b>0.684</b></li><li>ambiguous_frame_ratio: <b>0.5598</b> (порог ≤0.30)</li><li>mean_confidence: <b>0.6313</b></li><li>pose_frames_analyzed: <b>828</b></li><li>skipped_low_confidence: <b>417</b></li></ul>
+  <p class="note" data-i18n="quality_note">Метрики — ориентиры CV; при смешении идентичностей или съёмке через сетку часть блоков помечена low/нет данных.</p>
+</div></section>
+<section id="diagnosis"><div class="sec-head"><h2 data-i18n="sec_diagnosis">Диагноз</h2></div>
+  <div class="card"><p data-i18n="diagnosis_text">Клип 1 — normalized_01.mp4; колени ~161°; низкая стойка в 14% кадров; split step зафиксирован; ранняя подготовка редкая; пик локтя 179°.</p></div></section>
+
+<section id="errors"><div class="sec-head"><h2 data-i18n="sec_errors">Ключевые ошибки</h2></div>
+  <div class="err">
+  <div class="rank">1</div>
+  <div>
+    <h4 data-i18n-html="err1_title">Игра на прямых ногах в ожидании (00:01:43).<span class="tc">00:01:43</span></h4>
+    <div class="row2" data-i18n-html="err1_why"><b>Почему ломает игру:</b> Медленный старт к низким мячам и слабая стабильность у стекла.</div>
+    <div class="drill" data-i18n-html="err1_drill"><b>Drill:</b> Wall ready: у стенки — мяч от стекла, стойка с согнутыми коленями, ракетка перед корпусом.</div>
+  </div>
+</div>
+<div class="err">
+  <div class="rank">2</div>
+  <div>
+    <h4 data-i18n-html="err2_title">Переразгибание локтя до 179.4° (00:02:24).<span class="tc">00:02:24</span></h4>
+    <div class="row2" data-i18n-html="err2_why"><b>Почему ломает игру:</b> Риск перегрузки локтя при повторяющихся ударах только за счёт руки.</div>
+    <div class="drill" data-i18n-html="err2_drill"><b>Drill:</b> Shadow FH/BH: укороченный замах, финиш у плеча; 3×50 повторов без мяча.</div>
+  </div>
+</div>
+<div class="err">
+  <div class="rank">3</div>
+  <div>
+    <h4 data-i18n-html="err3_title">Поздняя подготовка ракетки (00:00:07).<span class="tc">00:00:07</span></h4>
+    <div class="row2" data-i18n-html="err3_why"><b>Почему ломает игру:</b> Удар начинается поздно — теряются время и контроль на волеях и защите.</div>
+    <div class="drill" data-i18n-html="err3_drill"><b>Drill:</b> Prep-call: партнёр кричит «prep» — замах до отскока; 4×2 мин у сетки.</div>
+  </div>
+</div></section>
+<section id="blocks"><div class="sec-head"><h2 data-i18n="sec_blocks">Разбор по блокам</h2></div>
+  <div class="grid g2"><div class="card">
+  <div class="conf-row"><h3 data-i18n="block1_title">1. Стойка и готовность</h3><span class="badge b-med">medium</span></div>
+  <div class="metric"><span class="v">161.4°</span><span class="u" data-i18n="block1_unit">средний угол в коленях</span></div>
+<div class="bar warnb"><i style="width:90%"></i></div>
+  <p class="lead" style="margin-top:10px" data-i18n="block1_desc">avg_knee_flexion_deg: 161.4 — Средний угол в коленях; &lt;145° — признак более низкой стойки.</p>
+</div>
+<div class="card">
+  <div class="conf-row"><h3 data-i18n="block2_title">2. Работа ног</h3><span class="badge b-med">medium</span></div>
+  
+  <p class="lead" style="margin-top:10px" data-i18n="block2_desc">split_step_events: 224 — Обнаружены вертикальные импульсы бёдер, похожие на split step.</p>
+</div>
+<div class="card">
+  <div class="conf-row"><h3 data-i18n="block3_title">3. Техника ударов</h3><span class="badge b-med">medium</span></div>
+  
+  <p class="lead" style="margin-top:10px" data-i18n="block3_desc">early_racket_prep_ratio: 0.0 — Доля кадров с высоким положением кисти относительно плеч (ранняя подготовка).</p>
+</div>
+<div class="card">
+  <div class="conf-row"><h3 data-i18n="block4_title">4. Хват и контроль ракетки</h3><span class="badge b-na" data-i18n="badge_nodata">нет данных</span></div>
+  
+  <p class="lead" style="margin-top:10px" data-i18n="block4_desc">Недостаточно данных с камеры для уверенной оценки.</p>
+</div>
+<div class="card">
+  <div class="conf-row"><h3 data-i18n="block5_title">5. Позиционирование и тактика</h3><span class="badge b-low">low</span></div>
+  
+  <p class="lead" style="margin-top:10px" data-i18n="block5_desc">depth_movement_proxy: 0.4009999930858612 — Proxy глубины по вертикальному смещению бёдер; без калибровки корта.</p>
+</div>
+<div class="card">
+  <div class="conf-row"><h3 data-i18n="block6_title">6. Биомеханика / профилактика</h3><span class="badge b-high">high</span></div>
+  <div class="metric"><span class="v">179.4°</span><span class="u" data-i18n="block6_unit">пик разгибания локтя</span></div>
+<div class="bar badb"><i style="width:100%"></i></div>
+  <p class="lead" style="margin-top:10px" data-i18n="block6_desc">max_elbow_extension_deg: 179.4 — Пик разгибания локтя; &gt;165° при частых ударах — риск перегрузки.</p>
+</div></div></section>
+<section id="evidence"><div class="sec-head"><h2 data-i18n="sec_evidence">Кадры</h2></div>
+  <div class="frames"><figure>
+  <img src="evidence/video_01/player_identity_01.jpg" alt=""/>
+  <figcaption data-i18n="fig_player">Игрок (identity 1, q=0.81)</figcaption>
+</figure><figure>
+  <img src="evidence/video_01/metric_00_f002217.jpg" alt=""/>
+  <figcaption data-i18n="fig_stance_legs">Стойка — прямые ноги · 00:01:43</figcaption>
+</figure><figure>
+  <img src="evidence/video_01/metric_01_f002217.jpg" alt=""/>
+  <figcaption data-i18n="fig_stance_knee">Стойка — угол в коленях · 00:01:43</figcaption>
+</figure><figure>
+  <img src="evidence/video_01/metric_02_f002423.jpg" alt=""/>
+  <figcaption data-i18n="fig_bio_elbow">Биомеханика — локоть · 00:02:24</figcaption>
+</figure><figure>
+  <img src="evidence/video_01/metric_03_f001741.jpg" alt=""/>
+  <figcaption data-i18n="fig_stroke_prep">Удар — ранняя подготовка · 00:00:07</figcaption>
+</figure></div></section>
+<section id="plan"><div class="sec-head"><h2 data-i18n="sec_plan">План на месяц</h2></div>
+  <div class="card"><table><thead><tr><th data-i18n="th_zone">Зона</th><th data-i18n="th_focus">Фокус</th><th data-i18n="th_volume">Объём</th></tr></thead><tbody><tr><td>Stroke prep</td><td data-i18n="plan_row1_focus">Ранний замах до отскока</td><td data-i18n="plan_row1_vol">3 сессии</td></tr><tr><td>Ready position</td><td data-i18n="plan_row2_focus">Колени согнуты, ракетка в центре</td><td data-i18n="plan_row2_vol">3 сессии</td></tr><tr><td>Biomechanics</td><td data-i18n="plan_row3_focus">Короткий замах, локоть</td><td data-i18n="plan_row3_vol">2 сессии</td></tr></tbody></table></div></section>
+<section id="drills"><div class="sec-head"><h2 data-i18n="sec_drills">Тренировки</h2></div>
+  <div class="grid g2">
+    <div class="card"><h3 data-i18n="drills_solo_title">Соло / стена</h3><ul><li data-i18n-html="drill_solo1"><b>Split-step wall</b> — У стенки: split step на каждый отскок, 3×3 мин.</li><li data-i18n-html="drill_solo2"><b>Short swing shadow</b> — 50 FH + 50 BH с укороченным замахом.</li></ul></div>
+    <div class="card"><h3 data-i18n="drills_pair_title">В паре</h3><ul><li data-i18n-html="drill_pair1"><b>Feeder reaction</b> — Партнёр у сетки подаёт — ты split step + первый шаг.</li></ul></div>
+  </div></section>
+<section id="guide"><div class="sec-head"><h2 data-i18n="sec_guide">Рекомендации по съёмке</h2></div>
+<div class="card" style="margin-bottom:10px"><p style="margin:0 0 4px" data-i18n-html="guide1_title"><b>Снимите 10-секундный крупный план кисти и хвата ракетки.</b></p><p class="lead" style="margin:0" data-i18n="guide1_desc">Ракурс не позволяет оценить хват — кисть/ракетка не видны стабильно.</p></div>
+<div class="card" style="margin-bottom:10px"><p style="margin:0 0 4px" data-i18n-html="guide2_title"><b>Зафиксируйте камеру на штативе на уровне пояса, с угла baseline — это позволит калибровать корт.</b></p><p class="lead" style="margin:0" data-i18n="guide2_desc">Без стабильного ракурса невозможно точно оценить позиционирование и глубину.</p></div>
+<div class="card" style="margin-bottom:10px"><p style="margin:0 0 4px" data-i18n-html="guide3_title"><b>Идеальная съёмка: задний угол baseline, камера на уровне пояса, штатив, полный корт в кадре.</b></p><p class="lead" style="margin:0" data-i18n="guide3_desc">Этот ракурс даёт максимум данных для всех 6 блоков анализа.</p></div></section>
+
+<footer data-i18n-html="footer">Источник: <span class="mono">runs/20260603-200222-39057d</span> · scope=video · generated by s6-generate-dashboard</footer>
+</div>
+<script>
+var I18N={
+ru:{
+hero_title:"Технический разбор — Клип 1",
+hero_summary:"Клип 1 — normalized_01.mp4; колени ~161°; низкая стойка в 14% кадров; split step зафиксирован; ранняя подготовка редкая; пик локтя 179°.",
+hero_dashboards:'Дашборды: <a href="coaching_dashboard.html">Общий</a> · <a href="coaching_dashboard_video_00.html">Клип 0</a> · <a href="coaching_dashboard_video_02.html">Клип 2</a>',
+pill_level:'уровень: <b>intermediate</b>',
+pill_stability:'стабильность: <b>unstable</b>',
+pill_limits:'ограничения: <b>grip</b>',
+nav_quality:"Качество",
+nav_diagnosis:"Диагноз",
+nav_errors:"Ошибки",
+nav_blocks:"6 блоков",
+nav_evidence:"Кадры",
+nav_plan:"План",
+nav_drills:"Тренировки",
+nav_guide:"Съёмка",
+quality_heading:"⚠️ Качество данных (<b style='color:var(--warn)'>НЕ пройдены</b>)",
+quality_list:'<li>tracked_frame_ratio: <b>0.684</b> (порог ≥0.70)</li><li>reacquired_ratio: <b>0.684</b></li><li>ambiguous_frame_ratio: <b>0.5598</b> (порог ≤0.30)</li><li>mean_confidence: <b>0.6313</b></li><li>pose_frames_analyzed: <b>828</b></li><li>skipped_low_confidence: <b>417</b></li>',
+quality_note:"Метрики — ориентиры CV; при смешении идентичностей или съёмке через сетку часть блоков помечена low/нет данных.",
+sec_diagnosis:"Диагноз",
+diagnosis_text:"Клип 1 — normalized_01.mp4; колени ~161°; низкая стойка в 14% кадров; split step зафиксирован; ранняя подготовка редкая; пик локтя 179°.",
+sec_errors:"Ключевые ошибки",
+err1_title:'Игра на прямых ногах в ожидании (00:01:43).<span class="tc">00:01:43</span>',
+err1_why:"<b>Почему ломает игру:</b> Медленный старт к низким мячам и слабая стабильность у стекла.",
+err1_drill:"<b>Drill:</b> Wall ready: у стенки — мяч от стекла, стойка с согнутыми коленями, ракетка перед корпусом.",
+err2_title:'Переразгибание локтя до 179.4° (00:02:24).<span class="tc">00:02:24</span>',
+err2_why:"<b>Почему ломает игру:</b> Риск перегрузки локтя при повторяющихся ударах только за счёт руки.",
+err2_drill:"<b>Drill:</b> Shadow FH/BH: укороченный замах, финиш у плеча; 3×50 повторов без мяча.",
+err3_title:'Поздняя подготовка ракетки (00:00:07).<span class="tc">00:00:07</span>',
+err3_why:"<b>Почему ломает игру:</b> Удар начинается поздно — теряются время и контроль на волеях и защите.",
+err3_drill:"<b>Drill:</b> Prep-call: партнёр кричит «prep» — замах до отскока; 4×2 мин у сетки.",
+sec_blocks:"Разбор по блокам",
+block1_title:"1. Стойка и готовность",
+block1_unit:"средний угол в коленях",
+block1_desc:"avg_knee_flexion_deg: 161.4 — Средний угол в коленях; <145° — признак более низкой стойки.",
+block2_title:"2. Работа ног",
+block2_desc:"split_step_events: 224 — Обнаружены вертикальные импульсы бёдер, похожие на split step.",
+block3_title:"3. Техника ударов",
+block3_desc:"early_racket_prep_ratio: 0.0 — Доля кадров с высоким положением кисти относительно плеч (ранняя подготовка).",
+block4_title:"4. Хват и контроль ракетки",
+badge_nodata:"нет данных",
+block4_desc:"Недостаточно данных с камеры для уверенной оценки.",
+block5_title:"5. Позиционирование и тактика",
+block5_desc:"depth_movement_proxy: 0.4009999930858612 — Proxy глубины по вертикальному смещению бёдер; без калибровки корта.",
+block6_title:"6. Биомеханика / профилактика",
+block6_unit:"пик разгибания локтя",
+block6_desc:"max_elbow_extension_deg: 179.4 — Пик разгибания локтя; >165° при частых ударах — риск перегрузки.",
+sec_evidence:"Кадры",
+fig_player:"Игрок (identity 1, q=0.81)",
+fig_stance_legs:"Стойка — прямые ноги · 00:01:43",
+fig_stance_knee:"Стойка — угол в коленях · 00:01:43",
+fig_bio_elbow:"Биомеханика — локоть · 00:02:24",
+fig_stroke_prep:"Удар — ранняя подготовка · 00:00:07",
+sec_plan:"План на месяц",
+th_zone:"Зона",
+th_focus:"Фокус",
+th_volume:"Объём",
+plan_row1_focus:"Ранний замах до отскока",
+plan_row1_vol:"3 сессии",
+plan_row2_focus:"Колени согнуты, ракетка в центре",
+plan_row2_vol:"3 сессии",
+plan_row3_focus:"Короткий замах, локоть",
+plan_row3_vol:"2 сессии",
+sec_drills:"Тренировки",
+drills_solo_title:"Соло / стена",
+drill_solo1:"<b>Split-step wall</b> — У стенки: split step на каждый отскок, 3×3 мин.",
+drill_solo2:"<b>Short swing shadow</b> — 50 FH + 50 BH с укороченным замахом.",
+drills_pair_title:"В паре",
+drill_pair1:"<b>Feeder reaction</b> — Партнёр у сетки подаёт — ты split step + первый шаг.",
+sec_guide:"Рекомендации по съёмке",
+guide1_title:"<b>Снимите 10-секундный крупный план кисти и хвата ракетки.</b>",
+guide1_desc:"Ракурс не позволяет оценить хват — кисть/ракетка не видны стабильно.",
+guide2_title:"<b>Зафиксируйте камеру на штативе на уровне пояса, с угла baseline — это позволит калибровать корт.</b>",
+guide2_desc:"Без стабильного ракурса невозможно точно оценить позиционирование и глубину.",
+guide3_title:"<b>Идеальная съёмка: задний угол baseline, камера на уровне пояса, штатив, полный корт в кадре.</b>",
+guide3_desc:"Этот ракурс даёт максимум данных для всех 6 блоков анализа.",
+footer:'Источник: <span class="mono">runs/20260603-200222-39057d</span> · scope=video · generated by s6-generate-dashboard'
+},
+en:{
+hero_title:"Technical Analysis — Clip 1",
+hero_summary:"Clip 1 — normalized_01.mp4; knees ~161°; low stance in 14% of frames; split step detected; early preparation rare; elbow peak 179°.",
+hero_dashboards:'Dashboards: <a href="coaching_dashboard.html">Overview</a> · <a href="coaching_dashboard_video_00.html">Clip 0</a> · <a href="coaching_dashboard_video_02.html">Clip 2</a>',
+pill_level:'level: <b>intermediate</b>',
+pill_stability:'stability: <b>unstable</b>',
+pill_limits:'limitations: <b>grip</b>',
+nav_quality:"Quality",
+nav_diagnosis:"Diagnosis",
+nav_errors:"Errors",
+nav_blocks:"6 blocks",
+nav_evidence:"Frames",
+nav_plan:"Plan",
+nav_drills:"Drills",
+nav_guide:"Filming",
+quality_heading:"⚠️ Data Quality (<b style='color:var(--warn)'>FAILED</b>)",
+quality_list:'<li>tracked_frame_ratio: <b>0.684</b> (threshold ≥0.70)</li><li>reacquired_ratio: <b>0.684</b></li><li>ambiguous_frame_ratio: <b>0.5598</b> (threshold ≤0.30)</li><li>mean_confidence: <b>0.6313</b></li><li>pose_frames_analyzed: <b>828</b></li><li>skipped_low_confidence: <b>417</b></li>',
+quality_note:"Metrics are CV benchmarks; identity mixing or filming through the net may cause some blocks to be marked low/no data.",
+sec_diagnosis:"Diagnosis",
+diagnosis_text:"Clip 1 — normalized_01.mp4; knees ~161°; low stance in 14% of frames; split step detected; early preparation rare; elbow peak 179°.",
+sec_errors:"Key Errors",
+err1_title:'Straight legs while waiting (00:01:43).<span class="tc">00:01:43</span>',
+err1_why:"<b>Why it hurts your game:</b> Slow start to low balls and poor stability near the glass.",
+err1_drill:"<b>Drill:</b> Wall ready: at the wall — ball off the glass, stance with bent knees, racket in front of the body.",
+err2_title:'Elbow hyperextension to 179.4° (00:02:24).<span class="tc">00:02:24</span>',
+err2_why:"<b>Why it hurts your game:</b> Risk of elbow overload with repetitive arm-only strokes.",
+err2_drill:"<b>Drill:</b> Shadow FH/BH: shortened swing, finish at shoulder; 3×50 reps without the ball.",
+err3_title:'Late racket preparation (00:00:07).<span class="tc">00:00:07</span>',
+err3_why:"<b>Why it hurts your game:</b> The stroke starts late — losing time and control on volleys and defense.",
+err3_drill:'<b>Drill:</b> Prep-call: partner shouts "prep" — backswing before the bounce; 4×2 min at the net.',
+sec_blocks:"Block-by-Block Analysis",
+block1_title:"1. Stance & Readiness",
+block1_unit:"avg knee angle",
+block1_desc:"avg_knee_flexion_deg: 161.4 — Average knee angle; <145° indicates a lower stance.",
+block2_title:"2. Footwork",
+block2_desc:"split_step_events: 224 — Vertical hip impulses detected, resembling split steps.",
+block3_title:"3. Stroke Technique",
+block3_desc:"early_racket_prep_ratio: 0.0 — Fraction of frames with high wrist position relative to shoulders (early preparation).",
+block4_title:"4. Grip & Racket Control",
+badge_nodata:"no data",
+block4_desc:"Insufficient camera data for a confident assessment.",
+block5_title:"5. Positioning & Tactics",
+block5_desc:"depth_movement_proxy: 0.4009999930858612 — Depth proxy via vertical hip displacement; no court calibration.",
+block6_title:"6. Biomechanics / Injury Prevention",
+block6_unit:"peak elbow extension",
+block6_desc:"max_elbow_extension_deg: 179.4 — Peak elbow extension; >165° with frequent strokes — overload risk.",
+sec_evidence:"Frames",
+fig_player:"Player (identity 1, q=0.81)",
+fig_stance_legs:"Stance — straight legs · 00:01:43",
+fig_stance_knee:"Stance — knee angle · 00:01:43",
+fig_bio_elbow:"Biomechanics — elbow · 00:02:24",
+fig_stroke_prep:"Stroke — early preparation · 00:00:07",
+sec_plan:"Monthly Plan",
+th_zone:"Zone",
+th_focus:"Focus",
+th_volume:"Volume",
+plan_row1_focus:"Early backswing before the bounce",
+plan_row1_vol:"3 sessions",
+plan_row2_focus:"Knees bent, racket centered",
+plan_row2_vol:"3 sessions",
+plan_row3_focus:"Short swing, elbow",
+plan_row3_vol:"2 sessions",
+sec_drills:"Drills",
+drills_solo_title:"Solo / Wall",
+drill_solo1:"<b>Split-step wall</b> — At the wall: split step on every bounce, 3×3 min.",
+drill_solo2:"<b>Short swing shadow</b> — 50 FH + 50 BH with a shortened swing.",
+drills_pair_title:"With a Partner",
+drill_pair1:"<b>Feeder reaction</b> — Partner at the net feeds — you split step + first step.",
+sec_guide:"Filming Recommendations",
+guide1_title:"<b>Record a 10-second close-up of the wrist and racket grip.</b>",
+guide1_desc:"The camera angle doesn't allow grip assessment — wrist/racket not consistently visible.",
+guide2_title:"<b>Mount the camera on a tripod at waist height, from a baseline corner — this enables court calibration.</b>",
+guide2_desc:"Without a stable angle, positioning and depth cannot be accurately assessed.",
+guide3_title:"<b>Ideal filming: back baseline corner, camera at waist height, tripod, full court in frame.</b>",
+guide3_desc:"This angle provides maximum data for all 6 analysis blocks.",
+footer:'Source: <span class="mono">runs/20260603-200222-39057d</span> · scope=video · generated by s6-generate-dashboard'
+}
+};
+function setLang(l){
+  var d=I18N[l];if(!d)return;
+  document.documentElement.lang=l;
+  document.title=l==='ru'?'Технический разбор — Клип 1':'Technical Analysis — Clip 1';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){if(d[el.dataset.i18n]!=null)el.textContent=d[el.dataset.i18n];});
+  document.querySelectorAll('[data-i18n-html]').forEach(function(el){if(d[el.dataset.i18nHtml]!=null)el.innerHTML=d[el.dataset.i18nHtml];});
+  document.querySelectorAll('.lang-btn').forEach(function(b){b.classList.toggle('active',b.textContent===l.toUpperCase());});
+}
+</script>
+</body>
+</html>

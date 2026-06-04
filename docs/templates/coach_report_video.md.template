@@ -1,41 +1,43 @@
-# Клип N — normalized_NN.mp4
+# Clip N — normalized_NN.mp4
 
-**Источник:** просмотр видео + кадры `s7-coach-review/video_NN/`
+**Source:** video review + frames from `s7-coach-review/video_NN/`
 
-## Диагноз
+> **Note:** Write the actual coach report content in **Russian** (player's native language). This template shows the structure in English.
 
-2–4 предложения: уровень, стиль игры на этом клипе, главная проблема **именно здесь**.
+## Diagnosis
 
-## Уникально в этой игре
+2-4 sentences: level, play style in this clip, main problem **specific to this clip**.
 
-- Пункт, которого нет на других клипах
-- Второй уникальный пункт
-- Третий пункт
+## Unique to this session
 
-## Топ-5 ошибок
+- Observation not present in other clips
+- Second unique point
+- Third point
 
-1. **Краткое название** (~MM:SS, ~MM:SS)  
-   Что видно на видео.  
-   *Почему ломает:* …  
-   *Drill:* …
+## Top 5 errors
 
-2. **…** (~MM:SS)  
-   …  
-   *Почему ломает:* …  
-   *Drill:* …
+1. **Short title** (~MM:SS, ~MM:SS)
+   What is visible in the video.
+   *Why it hurts:* ...
+   *Drill:* ...
 
-3. **…**
+2. **...** (~MM:SS)
+   ...
+   *Why it hurts:* ...
+   *Drill:* ...
 
-4. **…**
+3. **...**
 
-5. **…**
+4. **...**
 
-## Советы под эту игру
+5. **...**
 
-- Конкретная тренировка 1
-- Конкретная тренировка 2
-- Конкретная тренировка 3
+## Training tips for this session
 
-## Ограничения
+- Specific drill 1
+- Specific drill 2
+- Specific drill 3
 
-Ракурс, трекинг, что не удалось оценить.
+## Limitations
+
+Camera angle, tracking quality, what could not be assessed.

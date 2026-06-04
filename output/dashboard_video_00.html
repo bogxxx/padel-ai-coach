@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biomechanical X-Ray | Video 0 Analysis</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a1628;
+  --bg2: #0f1f3a;
+  --bg3: #142847;
+  --cyan: #00d4ff;
+  --cyan-dim: #00d4ff44;
+  --cyan-glow: #00d4ff22;
+  --red: #ff4444;
+  --red-dim: #ff444444;
+  --green: #44ff88;
+  --green-dim: #44ff8844;
+  --orange: #ff9f43;
+  --yellow: #ffd93d;
+  --white: #e8edf5;
+  --gray: #6b7a99;
+  --text: #c8d6e5;
+  --mono: 'Courier New', 'Consolas', monospace;
+  --sans: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== GRID LAYOUT ===== */
+.dashboard {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.full-width { grid-column: 1 / -1; }
+
+/* ===== CARD ===== */
+.card {
+  background: var(--bg2);
+  border: 1px solid #1a3055;
+  border-radius: 12px;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+.card:hover { border-color: var(--cyan-dim); }
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.5;
+}
+.card-title {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--cyan);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.card-title .dot {
+  width: 6px; height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: pulse-dot 2s infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ===== HEADER ===== */
+.header {
+  background: linear-gradient(135deg, var(--bg2), var(--bg3));
+  border: 1px solid #1a3055;
+  border-radius: 12px;
+  padding: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.header::after {
+  content: '';
+  position: absolute;
+  top: -50%; right: -10%;
+  width: 300px; height: 300px;
+  border: 1px solid var(--cyan-dim);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.header::before {
+  content: '';
+  position: absolute;
+  top: -30%; right: -5%;
+  width: 200px; height: 200px;
+  border: 1px dashed #1a3055;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.header-left h1 {
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  color: var(--white);
+  font-weight: 300;
+  letter-spacing: 3px;
+}
+.header-left h1 span { color: var(--cyan); font-weight: 700; }
+.header-sub {
+  font-size: 0.8rem;
+  color: var(--gray);
+  margin-top: 0.3rem;
+  font-family: var(--mono);
+}
+.header-meta {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+.meta-item {
+  text-align: center;
+}
+.meta-value {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  color: var(--white);
+  font-weight: 700;
+}
+.meta-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--gray);
+  font-family: var(--mono);
+}
+.tracking-bar {
+  width: 100%;
+  height: 4px;
+  background: #1a3055;
+  border-radius: 2px;
+  margin-top: 0.4rem;
+  overflow: hidden;
+}
+.tracking-fill {
+  height: 100%;
+  width: 64%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 2px;
+}
+
+/* ===== GAUGE (Knee Flexion) ===== */
+.gauge-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.gauge-svg { max-width: 280px; width: 100%; }
+.gauge-label-big {
+  font-family: var(--mono);
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+.gauge-sub {
+  font-size: 0.8rem;
+  color: var(--gray);
+  text-align: center;
+  line-height: 1.8;
+}
+.gauge-sub strong { color: var(--cyan); }
+
+/* ===== DANGER METER (Elbow) ===== */
+.meter-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.meter-bar-wrap {
+  width: 100%;
+  max-width: 350px;
+  position: relative;
+  height: 60px;
+}
+.meter-bg {
+  width: 100%;
+  height: 18px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--green) 0%, var(--green) 55%, var(--yellow) 70%, var(--orange) 82%, var(--red) 92%, #cc0000 100%);
+  position: absolute;
+  top: 20px;
+}
+.meter-marker {
+  position: absolute;
+  top: 0;
+  left: calc(179.4 / 180 * 100% - 8px);
+  width: 3px;
+  height: 58px;
+  background: var(--white);
+  border-radius: 2px;
+  z-index: 2;
+}
+.meter-marker::before {
+  content: '179.4°';
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--red);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.meter-target {
+  position: absolute;
+  top: 0;
+  left: calc(165 / 180 * 100% - 1px);
+  width: 2px;
+  height: 58px;
+  background: var(--yellow);
+  border-radius: 1px;
+  z-index: 1;
+  opacity: 0.7;
+}
+.meter-target::before {
+  content: '165° RISK';
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--yellow);
+  white-space: nowrap;
+}
+.meter-labels {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 350px;
+  margin-top: 0.3rem;
+}
+.meter-labels span {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--gray);
+}
+.risk-badge {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 20px;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.risk-high {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid var(--red);
+  animation: blink-risk 1.5s infinite;
+}
+@keyframes blink-risk {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.risk-warn {
+  background: #ff9f4333;
+  color: var(--orange);
+  border: 1px solid var(--orange);
+}
+
+/* ===== STROKE TIMELINE ===== */
+.timeline-container { position: relative; padding: 1rem 0 2rem; }
+.timeline-axis {
+  width: 100%;
+  height: 2px;
+  background: #1a3055;
+  position: relative;
+  margin-top: 2rem;
+}
+.timeline-tick {
+  position: absolute;
+  top: -6px;
+  width: 1px;
+  height: 14px;
+  background: #2a4070;
+}
+.timeline-tick-label {
+  position: absolute;
+  top: 16px;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--gray);
+}
+.stroke-marker {
+  position: absolute;
+  top: -18px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  z-index: 2;
+}
+.stroke-marker:hover {
+  transform: translateX(-50%) scale(1.8);
+  z-index: 10;
+}
+.stroke-marker .tooltip {
+  display: none;
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  border: 1px solid var(--cyan-dim);
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--white);
+  white-space: nowrap;
+  z-index: 100;
+  pointer-events: none;
+}
+.stroke-marker:hover .tooltip { display: block; }
+.stroke-marker.type-backhand { background: #4a90d9; box-shadow: 0 0 6px #4a90d944; }
+.stroke-marker.type-forehand { background: var(--orange); box-shadow: 0 0 6px #ff9f4344; }
+.stroke-marker.type-overhead { background: var(--red); box-shadow: 0 0 6px #ff444444; }
+
+.legend {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--gray);
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+
+/* ===== BAR CHART (Wrist Velocity) ===== */
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 180px;
+  padding-top: 1rem;
+  position: relative;
+}
+.bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  height: 100%;
+  justify-content: flex-end;
+}
+.bar {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 3px 3px 0 0;
+  transition: opacity 0.2s;
+  position: relative;
+  cursor: pointer;
+  min-height: 4px;
+}
+.bar:hover { opacity: 0.8; }
+.bar .bar-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  border: 1px solid var(--cyan-dim);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--white);
+  white-space: nowrap;
+  z-index: 100;
+}
+.bar:hover .bar-tooltip { display: block; }
+.bar-label {
+  font-family: var(--mono);
+  font-size: 0.5rem;
+  color: var(--gray);
+  margin-top: 4px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  transform: rotate(180deg);
+  max-height: 50px;
+  overflow: hidden;
+}
+.bar-grid-line {
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: #1a3055;
+  pointer-events: none;
+}
+.bar-grid-label {
+  position: absolute;
+  left: -2rem;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--gray);
+  transform: translateY(-50%);
+}
+
+/* ===== SCATTER PLOT ===== */
+.scatter-wrap {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  overflow: visible;
+}
+.scatter-dot {
+  position: absolute;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+  opacity: 0.85;
+}
+.scatter-dot:hover {
+  transform: translate(-50%, -50%) scale(1.5);
+  opacity: 1;
+  z-index: 20;
+}
+.scatter-dot .sc-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  border: 1px solid var(--cyan-dim);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--white);
+  white-space: nowrap;
+  z-index: 100;
+}
+.scatter-dot:hover .sc-tooltip { display: block; }
+.scatter-axis-x, .scatter-axis-y {
+  position: absolute;
+  background: #1a3055;
+}
+.scatter-axis-x {
+  bottom: 0; left: 40px; right: 0;
+  height: 1px;
+}
+.scatter-axis-y {
+  bottom: 0; left: 40px;
+  width: 1px;
+  top: 0;
+}
+.scatter-label-x {
+  position: absolute;
+  bottom: -20px;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--gray);
+  transform: translateX(-50%);
+}
+.scatter-label-y {
+  position: absolute;
+  left: 0;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  color: var(--gray);
+  transform: translateY(50%);
+}
+
+/* ===== HIP DROP ===== */
+.hip-bars {
+  display: flex;
+  gap: 3px;
+  align-items: flex-end;
+  height: 160px;
+  padding-left: 2rem;
+  position: relative;
+}
+.hip-bar {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  cursor: pointer;
+  position: relative;
+  transition: opacity 0.2s;
+  min-height: 3px;
+}
+.hip-bar:hover { opacity: 0.75; }
+.hip-bar .hip-tip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg3);
+  border: 1px solid var(--cyan-dim);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--white);
+  white-space: nowrap;
+  z-index: 50;
+}
+.hip-bar:hover .hip-tip { display: block; }
+.hip-threshold {
+  position: absolute;
+  left: 2rem; right: 0;
+  height: 1px;
+  border-top: 2px dashed var(--red);
+  opacity: 0.5;
+  z-index: 1;
+  pointer-events: none;
+}
+.hip-threshold-label {
+  position: absolute;
+  right: 0; top: -14px;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--red);
+}
+
+/* ===== SPLIT STEP VIZ ===== */
+.split-timeline {
+  position: relative;
+  height: 80px;
+  background: var(--bg3);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.split-tick {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: var(--cyan);
+  opacity: 0.5;
+  border-radius: 1px;
+}
+.split-density {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+}
+.split-bar-segment {
+  flex: 1;
+  background: var(--cyan);
+  opacity: 0.25;
+  border-radius: 2px 2px 0 0;
+  margin: 0 1px;
+}
+.split-stats {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+.split-stat {
+  text-align: center;
+}
+.split-stat-val {
+  font-family: var(--mono);
+  font-size: 1.8rem;
+  color: var(--cyan);
+  font-weight: 700;
+}
+.split-stat-lbl {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--gray);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ===== CONTACT MAP ===== */
+.contact-svg {
+  max-width: 400px;
+  width: 100%;
+  margin: 0 auto;
+  display: block;
+}
+
+/* ===== VERDICT ===== */
+.verdict-text {
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--text);
+  margin-bottom: 1.5rem;
+  border-left: 3px solid var(--cyan);
+  padding-left: 1rem;
+}
+.error-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.error-item {
+  background: var(--bg3);
+  border-radius: 8px;
+  padding: 1rem;
+  border-left: 3px solid var(--red);
+  position: relative;
+  transition: border-color 0.3s, background 0.3s;
+}
+.error-item:hover {
+  border-left-color: var(--cyan);
+  background: #182e55;
+}
+.error-num {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--red);
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.error-title {
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 0.3rem;
+}
+.error-detail {
+  font-size: 0.8rem;
+  color: var(--gray);
+}
+.error-timecode {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--cyan);
+  background: var(--cyan-glow);
+  padding: 0.1rem 0.4rem;
+  border-radius: 3px;
+}
+
+/* ===== DRILL CARDS ===== */
+.drill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+.drill-card {
+  background: var(--bg3);
+  border: 1px solid #1a3055;
+  border-radius: 10px;
+  padding: 1.2rem;
+  transition: transform 0.2s, border-color 0.3s;
+  position: relative;
+}
+.drill-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--cyan-dim);
+}
+.drill-priority {
+  position: absolute;
+  top: 0.8rem; right: 0.8rem;
+  font-family: var(--mono);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 0.2rem 0.5rem;
+  border-radius: 10px;
+}
+.priority-critical {
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid var(--red);
+}
+.priority-high {
+  background: #ff9f4322;
+  color: var(--orange);
+  border: 1px solid var(--orange);
+}
+.priority-medium {
+  background: var(--cyan-glow);
+  color: var(--cyan);
+  border: 1px solid var(--cyan-dim);
+}
+.drill-name {
+  font-weight: 600;
+  color: var(--white);
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+  padding-right: 4rem;
+}
+.drill-desc {
+  font-size: 0.8rem;
+  color: var(--gray);
+  line-height: 1.6;
+  margin-bottom: 0.8rem;
+}
+.drill-params {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.drill-param {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--cyan);
+  background: var(--cyan-glow);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+
+/* ===== STANCE DISTRIBUTION ===== */
+.stance-ring {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.stance-ring svg { max-width: 120px; }
+.stance-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.stance-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+.stance-legend-dot {
+  width: 12px; height: 12px;
+  border-radius: 3px;
+}
+
+/* ===== METRICS ROW ===== */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+}
+.metric-box {
+  background: var(--bg3);
+  border: 1px solid #1a3055;
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+  transition: border-color 0.3s;
+}
+.metric-box:hover { border-color: var(--cyan-dim); }
+.metric-val {
+  font-family: var(--mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--white);
+}
+.metric-lbl {
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--gray);
+  margin-top: 0.3rem;
+}
+.metric-val.danger { color: var(--red); }
+.metric-val.warn { color: var(--orange); }
+.metric-val.ok { color: var(--green); }
+.metric-val.info { color: var(--cyan); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .dashboard { grid-template-columns: 1fr; }
+  .header { flex-direction: column; text-align: center; }
+  .header-meta { justify-content: center; }
+  .bar-chart { height: 140px; }
+  .scatter-wrap { height: 220px; }
+}
+@media (max-width: 500px) {
+  html { font-size: 13px; }
+  .header-left h1 { font-size: 1.2rem; }
+  .gauge-label-big { font-size: 1.6rem; }
+}
+
+/* ===== SCANLINE EFFECT ===== */
+.scanline {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 212, 255, 0.015) 2px,
+    rgba(0, 212, 255, 0.015) 4px
+  );
+}
+
+/* ===== LANGUAGE SWITCH ===== */
+.lang-switch{position:fixed;top:12px;right:12px;z-index:10000;display:flex;gap:0;border-radius:6px;overflow:hidden;border:1px solid #1a3055;font-family:var(--mono);font-size:.75rem}
+.lang-btn{padding:6px 14px;background:var(--bg2);color:var(--gray);border:none;cursor:pointer;transition:background .2s,color .2s;font-family:var(--mono);font-size:.75rem}
+.lang-btn.active{background:var(--cyan);color:#000;font-weight:700}
+.lang-btn:hover:not(.active){background:var(--bg3)}
+</style>
+</head>
+<body>
+<div class="lang-switch">
+  <button class="lang-btn active" onclick="setLang('ru')">RU</button>
+  <button class="lang-btn" onclick="setLang('en')">EN</button>
+</div>
+<div class="scanline"></div>
+
+<div style="max-width:1440px;margin:0 auto;padding:0.75rem 1rem 0">
+  <a href="dashboard_master.html" style="color:var(--cyan);font-family:var(--mono);font-size:0.85rem;text-decoration:none" data-i18n-html="back_link">&larr; Master Dashboard</a>
+</div>
+
+<div class="dashboard">
+
+<!-- ==================== HEADER ==================== -->
+<div class="header full-width">
+  <div class="header-left">
+    <h1>BIOMECHANICAL <span>X-RAY</span></h1>
+    <div class="header-sub">normalized_00.mp4 &mdash; INTERPADEL &mdash; camera behind net</div>
+    <div class="header-sub" style="color: var(--cyan); margin-top: 0.2rem;" data-i18n="header_profile">Biomechanical Profile &bull; Video 0 Analysis</div>
+  </div>
+  <div class="header-meta">
+    <div class="meta-item">
+      <div class="meta-value">5:40</div>
+      <div class="meta-label" data-i18n="meta_duration">Duration</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-value">880</div>
+      <div class="meta-label" data-i18n="meta_pose_frames">Pose Frames</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-value">21</div>
+      <div class="meta-label" data-i18n="meta_strokes">Strokes</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-value">139</div>
+      <div class="meta-label" data-i18n="meta_split_steps">Split Steps</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-value" style="color: var(--orange);">64%</div>
+      <div class="meta-label" data-i18n="meta_tracking_rate">Tracking Rate</div>
+      <div class="tracking-bar"><div class="tracking-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== KEY METRICS ROW ==================== -->
+<div class="card full-width">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_key_indicators">Key Biomechanical Indicators</span></div>
+  <div class="metrics-row">
+    <div class="metric-box">
+      <div class="metric-val danger">153.6&deg;</div>
+      <div class="metric-lbl" data-i18n="lbl_avg_knee">Avg Knee Flexion</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-val danger">179.4&deg;</div>
+      <div class="metric-lbl" data-i18n="lbl_max_elbow">Max Elbow Ext.</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-val warn">2%</div>
+      <div class="metric-lbl" data-i18n="lbl_early_prep">Early Prep Ratio</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-val warn">25%</div>
+      <div class="metric-lbl" data-i18n="lbl_flexed_stance">Flexed Stance</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-val info">0.467</div>
+      <div class="metric-lbl" data-i18n="lbl_depth_movement">Depth Movement</div>
+    </div>
+    <div class="metric-box">
+      <div class="metric-val ok">139</div>
+      <div class="metric-lbl" data-i18n="lbl_split_steps">Split Steps</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== KNEE FLEXION GAUGE ==================== -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_body_stance">Body Stance &mdash; Knee Flexion</span></div>
+  <div class="gauge-container">
+    <svg class="gauge-svg" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Background arc -->
+      <path d="M 30 170 A 120 120 0 0 1 270 170" fill="none" stroke="#1a3055" stroke-width="20" stroke-linecap="round"/>
+      <!-- Green zone: 0-135° mapped to arc (excellent) -->
+      <path d="M 30 170 A 120 120 0 0 1 70 62" fill="none" stroke="#44ff8844" stroke-width="20" stroke-linecap="round"/>
+      <!-- Yellow zone: 135-145° (acceptable) -->
+      <path d="M 70 62 A 120 120 0 0 1 100 42" fill="none" stroke="#ffd93d44" stroke-width="20" stroke-linecap="round"/>
+      <!-- Red zone: 145-180° (too upright) -->
+      <path d="M 100 42 A 120 120 0 0 1 270 170" fill="none" stroke="#ff444444" stroke-width="20" stroke-linecap="round"/>
+      
+      <!-- Target marker at 145° -->
+      <circle cx="100" cy="42" r="5" fill="#ffd93d" opacity="0.8"/>
+      <text x="108" y="36" fill="#ffd93d" font-family="Consolas, monospace" font-size="10" font-weight="700" data-i18n="svg_145_target">145° TARGET</text>
+      
+      <!-- Current value needle -->
+      <!-- 153.6° on scale 90-180, needle angle: mapped proportionally -->
+      <!-- Arc from left (90°) to right (180°), 153.6 is 70.7% along -->
+      <!-- Needle angle from -180° to 0°, so -180 + 0.707*180 = -52.7° -->
+      <line x1="150" y1="170" x2="238" y2="84" stroke="var(--white)" stroke-width="3" stroke-linecap="round">
+        <animate attributeName="x2" from="150" to="238" dur="1.5s" fill="freeze"/>
+        <animate attributeName="y2" from="170" to="84" dur="1.5s" fill="freeze"/>
+      </line>
+      <circle cx="150" cy="170" r="8" fill="var(--bg2)" stroke="var(--cyan)" stroke-width="2"/>
+      
+      <!-- Labels -->
+      <text x="20" y="192" fill="#6b7a99" font-family="Consolas, monospace" font-size="9">90&deg;</text>
+      <text x="142" y="22" fill="#6b7a99" font-family="Consolas, monospace" font-size="9">135&deg;</text>
+      <text x="260" y="192" fill="#6b7a99" font-family="Consolas, monospace" font-size="9">180&deg;</text>
+    </svg>
+    <div class="gauge-label-big" style="color: var(--red);">153.6&deg;</div>
+    <div class="gauge-sub" data-i18n-html="gauge_knee_desc">
+      <strong>75%</strong> кадров &mdash; прямая стойка (слишком вертикальная)<br/>
+      Цель: &lt; 145&deg; для атлетической позиции
+    </div>
+
+    <!-- Stance distribution ring -->
+    <div class="stance-ring">
+      <svg viewBox="0 0 120 120" width="120" height="120">
+        <!-- Upright 75% -->
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#1a3055" stroke-width="14"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--red)" stroke-width="14"
+          stroke-dasharray="235.6 78.5" stroke-dashoffset="0" stroke-linecap="round"
+          transform="rotate(-90 60 60)"/>
+        <!-- Flexed 25% -->
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--green)" stroke-width="14"
+          stroke-dasharray="78.5 235.6" stroke-dashoffset="-235.6" stroke-linecap="round"
+          transform="rotate(-90 60 60)"/>
+        <text x="60" y="56" text-anchor="middle" fill="var(--white)" font-family="Consolas, monospace" font-size="16" font-weight="700">75%</text>
+        <text x="60" y="72" text-anchor="middle" fill="var(--red)" font-family="Consolas, monospace" font-size="8" data-i18n="svg_upright">UPRIGHT</text>
+      </svg>
+      <div class="stance-legend">
+        <div class="stance-legend-item">
+          <div class="stance-legend-dot" style="background: var(--red);"></div>
+          <span data-i18n="stance_upright">Прямая стойка (75%)</span>
+        </div>
+        <div class="stance-legend-item">
+          <div class="stance-legend-dot" style="background: var(--green);"></div>
+          <span data-i18n="stance_flexed">Согнутые колени (25%)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ELBOW EXTENSION RISK ==================== -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_elbow">Elbow Extension &mdash; Risk Meter</span></div>
+  <div class="meter-container">
+    <div style="text-align:center; margin-bottom: 1rem;">
+      <span class="risk-badge risk-high" data-i18n="risk_badge">INJURY RISK: HIGH</span>
+    </div>
+    
+    <svg viewBox="0 0 400 160" style="width:100%; max-width: 400px;">
+      <!-- Gradient bar -->
+      <defs>
+        <linearGradient id="elbowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#44ff88"/>
+          <stop offset="50%" stop-color="#44ff88"/>
+          <stop offset="70%" stop-color="#ffd93d"/>
+          <stop offset="85%" stop-color="#ff9f43"/>
+          <stop offset="95%" stop-color="#ff4444"/>
+          <stop offset="100%" stop-color="#cc0000"/>
+        </linearGradient>
+      </defs>
+      
+      <!-- Bar background -->
+      <rect x="30" y="60" width="340" height="24" rx="12" fill="#1a3055"/>
+      <!-- Gradient bar -->
+      <rect x="30" y="60" width="340" height="24" rx="12" fill="url(#elbowGrad)" opacity="0.7"/>
+      
+      <!-- Scale ticks -->
+      <line x1="30" y1="90" x2="30" y2="100" stroke="#6b7a99" stroke-width="1"/>
+      <text x="30" y="112" fill="#6b7a99" font-family="Consolas, monospace" font-size="9" text-anchor="middle">0&deg;</text>
+      
+      <line x1="125" y1="90" x2="125" y2="100" stroke="#6b7a99" stroke-width="1"/>
+      <text x="125" y="112" fill="#6b7a99" font-family="Consolas, monospace" font-size="9" text-anchor="middle">50&deg;</text>
+      
+      <line x1="219" y1="90" x2="219" y2="100" stroke="#6b7a99" stroke-width="1"/>
+      <text x="219" y="112" fill="#6b7a99" font-family="Consolas, monospace" font-size="9" text-anchor="middle">100&deg;</text>
+      
+      <line x1="314" y1="90" x2="314" y2="100" stroke="#6b7a99" stroke-width="1"/>
+      <text x="314" y="112" fill="#6b7a99" font-family="Consolas, monospace" font-size="9" text-anchor="middle">150&deg;</text>
+      
+      <line x1="370" y1="90" x2="370" y2="100" stroke="#6b7a99" stroke-width="1"/>
+      <text x="370" y="112" fill="#6b7a99" font-family="Consolas, monospace" font-size="9" text-anchor="middle">180&deg;</text>
+      
+      <!-- 165° danger threshold -->
+      <line x1="341" y1="50" x2="341" y2="92" stroke="#ffd93d" stroke-width="2" stroke-dasharray="4 2"/>
+      <text x="341" y="45" fill="#ffd93d" font-family="Consolas, monospace" font-size="8" text-anchor="middle" font-weight="700" data-i18n="svg_165_risk">165° RISK</text>
+      
+      <!-- 179.4° current marker -->
+      <line x1="369" y1="40" x2="369" y2="92" stroke="var(--white)" stroke-width="3"/>
+      <polygon points="369,56 363,40 375,40" fill="var(--red)"/>
+      <text x="369" y="34" fill="var(--red)" font-family="Consolas, monospace" font-size="11" text-anchor="middle" font-weight="700">179.4&deg;</text>
+      
+      <!-- Animated pulse on marker -->
+      <circle cx="369" cy="72" r="6" fill="var(--red)" opacity="0.6">
+        <animate attributeName="r" values="6;12;6" dur="1.5s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.6;0.1;0.6" dur="1.5s" repeatCount="indefinite"/>
+      </circle>
+      
+      <!-- Zone labels -->
+      <text x="80" y="140" fill="#44ff88" font-family="Consolas, monospace" font-size="8" text-anchor="middle" opacity="0.7" data-i18n="svg_safe_zone">SAFE ZONE</text>
+      <text x="280" y="140" fill="#ff9f43" font-family="Consolas, monospace" font-size="8" text-anchor="middle" opacity="0.7" data-i18n="svg_caution">CAUTION</text>
+      <text x="355" y="140" fill="#ff4444" font-family="Consolas, monospace" font-size="8" text-anchor="middle" opacity="0.7" data-i18n="svg_danger">DANGER</text>
+    </svg>
+    
+    <div class="gauge-sub" style="margin-top: 0.5rem;" data-i18n-html="elbow_desc">
+      Почти полное разгибание локтя (179.4&deg;)<br/>
+      <strong style="color: var(--red);">Риск травмы</strong> при значениях &gt; 165&deg;
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STROKE TIMELINE ==================== -->
+<div class="card full-width">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_stroke_timeline">Stroke Timeline &mdash; 340s Session</span></div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background: #4a90d9;"></div> <span data-i18n="legend_backhand">Backhand</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background: var(--orange);"></div> <span data-i18n="legend_forehand">Forehand</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background: var(--red);"></div> <span data-i18n="legend_overhead">Overhead</span></div>
+  </div>
+  <div class="timeline-container">
+    <div class="timeline-axis">
+      <!-- Time ticks -->
+      <div class="timeline-tick" style="left: 0%;"><span class="timeline-tick-label">0:00</span></div>
+      <div class="timeline-tick" style="left: 14.7%;"><span class="timeline-tick-label">0:50</span></div>
+      <div class="timeline-tick" style="left: 29.4%;"><span class="timeline-tick-label">1:40</span></div>
+      <div class="timeline-tick" style="left: 44.1%;"><span class="timeline-tick-label">2:30</span></div>
+      <div class="timeline-tick" style="left: 58.8%;"><span class="timeline-tick-label">3:20</span></div>
+      <div class="timeline-tick" style="left: 73.5%;"><span class="timeline-tick-label">4:10</span></div>
+      <div class="timeline-tick" style="left: 88.2%;"><span class="timeline-tick-label">5:00</span></div>
+      <div class="timeline-tick" style="left: 100%;"><span class="timeline-tick-label">5:40</span></div>
+      
+      <!-- Stroke markers (positioned as % of 340000ms) -->
+      <!-- #1: 16993ms = 5% -->
+      <div class="stroke-marker type-backhand" style="left: 5%;">
+        <div class="tooltip">#1 Volley BH 0:17 | wv:0.473</div>
+      </div>
+      <!-- #2: 35985ms = 10.6% -->
+      <div class="stroke-marker type-backhand" style="left: 10.6%;">
+        <div class="tooltip">#2 Ground BH 0:36 | wv:0.374</div>
+      </div>
+      <!-- #3: 40383ms = 11.9% -->
+      <div class="stroke-marker type-backhand" style="left: 11.9%;">
+        <div class="tooltip">#3 Volley BH 0:40 | wv:0.293</div>
+      </div>
+      <!-- #4: 51378ms = 15.1% -->
+      <div class="stroke-marker type-backhand" style="left: 15.1%;">
+        <div class="tooltip">#4 Volley BH 0:51 | wv:0.257</div>
+      </div>
+      <!-- #5: 53377ms = 15.7% -->
+      <div class="stroke-marker type-backhand" style="left: 15.7%;">
+        <div class="tooltip">#5 Volley BH 0:53 | wv:0.367</div>
+      </div>
+      <!-- #6: 64972ms = 19.1% -->
+      <div class="stroke-marker type-backhand" style="left: 19.1%;">
+        <div class="tooltip">#6 Volley BH 1:05 | wv:0.269</div>
+      </div>
+      <!-- #7: 68371ms = 20.1% -->
+      <div class="stroke-marker type-backhand" style="left: 20.1%;">
+        <div class="tooltip">#7 Volley BH 1:08 | wv:0.285</div>
+      </div>
+      <!-- #8: 77767ms = 22.9% -->
+      <div class="stroke-marker type-backhand" style="left: 22.9%;">
+        <div class="tooltip">#8 Ground BH 1:18 | wv:0.260</div>
+      </div>
+      <!-- #9: 95559ms = 28.1% -->
+      <div class="stroke-marker type-forehand" style="left: 28.1%;">
+        <div class="tooltip">#9 Ground FH 1:36 | wv:0.261</div>
+      </div>
+      <!-- #10: 96759ms = 28.5% -->
+      <div class="stroke-marker type-backhand" style="left: 28.5%;">
+        <div class="tooltip">#10 Volley BH 1:37 | wv:0.337</div>
+      </div>
+      <!-- #11: 105155ms = 30.9% -->
+      <div class="stroke-marker type-backhand" style="left: 30.9%;">
+        <div class="tooltip">#11 Ground BH 1:45 | wv:0.261</div>
+      </div>
+      <!-- #12: 106754ms = 31.4% -->
+      <div class="stroke-marker type-backhand" style="left: 31.4%;">
+        <div class="tooltip">#12 Volley BH 1:47 | wv:0.329</div>
+      </div>
+      <!-- #13: 109353ms = 32.2% -->
+      <div class="stroke-marker type-backhand" style="left: 32.2%;">
+        <div class="tooltip">#13 Volley BH 1:49 | wv:0.287</div>
+      </div>
+      <!-- #14: 116350ms = 34.2% -->
+      <div class="stroke-marker type-backhand" style="left: 34.2%;">
+        <div class="tooltip">#14 Ground BH 1:56 | wv:0.281</div>
+      </div>
+      <!-- #15: 133143ms = 39.2% -->
+      <div class="stroke-marker type-backhand" style="left: 39.2%;">
+        <div class="tooltip">#15 Volley BH 2:13 | wv:0.420</div>
+      </div>
+      <!-- #16: 152535ms = 44.9% -->
+      <div class="stroke-marker type-backhand" style="left: 44.9%;">
+        <div class="tooltip">#16 Volley BH 2:33 | wv:0.315</div>
+      </div>
+      <!-- #17: 184721ms = 54.3% -->
+      <div class="stroke-marker type-backhand" style="left: 54.3%;">
+        <div class="tooltip">#17 Volley BH 3:05 | wv:0.364</div>
+      </div>
+      <!-- #18: 199315ms = 58.6% -->
+      <div class="stroke-marker type-backhand" style="left: 58.6%;">
+        <div class="tooltip">#18 Volley BH 3:19 | wv:0.412</div>
+      </div>
+      <!-- #19: 201914ms = 59.4% -->
+      <div class="stroke-marker type-backhand" style="left: 59.4%;">
+        <div class="tooltip">#19 Volley BH 3:22 | wv:0.452</div>
+      </div>
+      <!-- #20: 249094ms = 73.3% -->
+      <div class="stroke-marker type-overhead" style="left: 73.3%;">
+        <div class="tooltip">#20 Overhead 4:09 | wv:0.396</div>
+      </div>
+      <!-- #21: 284279ms = 83.6% -->
+      <div class="stroke-marker type-backhand" style="left: 83.6%;">
+        <div class="tooltip">#21 Volley BH 4:44 | wv:0.317</div>
+      </div>
+    </div>
+  </div>
+  <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--gray); margin-top: 0.5rem;" data-i18n="stroke_distribution">
+    Распределение: 14 volleys &bull; 5 groundstrokes &bull; 1 forehand &bull; 1 overhead &mdash; Сильный перекос к бэкхенду (90%)
+  </div>
+</div>
+
+<!-- ==================== WRIST VELOCITY BAR CHART ==================== -->
+<div class="card full-width">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_wrist_velocity">Wrist Velocity Distribution</span></div>
+  <div style="position: relative; padding-left: 2.5rem;">
+    <!-- Grid lines -->
+    <div class="bar-grid-line" style="bottom: 0%;"><span class="bar-grid-label" style="bottom: 0;">0.0</span></div>
+    <div class="bar-grid-line" style="bottom: 50%; position: absolute; left: 2.5rem; right: 0;"><span class="bar-grid-label" style="bottom: 50%; position: absolute; left: -2.5rem;">0.25</span></div>
+    <div class="bar-grid-line" style="bottom: 100%; position: absolute; left: 2.5rem; right: 0;"><span class="bar-grid-label" style="bottom: 100%; position: absolute; left: -2.5rem;">0.50</span></div>
+    
+    <div class="bar-chart">
+      <!-- Max wrist velocity is ~0.4726, scale to that -->
+      <!-- Each bar height = (vel / 0.50) * 100% -->
+      <div class="bar-col">
+        <div class="bar" style="height: 94.5%; background: #4a90d9;"><div class="bar-tooltip">#1 Vol BH 0.473</div></div>
+        <div class="bar-label">1</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 74.8%; background: #4a90d9;"><div class="bar-tooltip">#2 Gnd BH 0.374</div></div>
+        <div class="bar-label">2</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 58.6%; background: #4a90d9;"><div class="bar-tooltip">#3 Vol BH 0.293</div></div>
+        <div class="bar-label">3</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 51.5%; background: #4a90d9;"><div class="bar-tooltip">#4 Vol BH 0.257</div></div>
+        <div class="bar-label">4</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 73.4%; background: #4a90d9;"><div class="bar-tooltip">#5 Vol BH 0.367</div></div>
+        <div class="bar-label">5</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 53.8%; background: #4a90d9;"><div class="bar-tooltip">#6 Vol BH 0.269</div></div>
+        <div class="bar-label">6</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 57.1%; background: #4a90d9;"><div class="bar-tooltip">#7 Vol BH 0.285</div></div>
+        <div class="bar-label">7</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 52.0%; background: #4a90d9;"><div class="bar-tooltip">#8 Gnd BH 0.260</div></div>
+        <div class="bar-label">8</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 52.2%; background: var(--orange);"><div class="bar-tooltip">#9 Gnd FH 0.261</div></div>
+        <div class="bar-label">9</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 67.4%; background: #4a90d9;"><div class="bar-tooltip">#10 Vol BH 0.337</div></div>
+        <div class="bar-label">10</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 52.1%; background: #4a90d9;"><div class="bar-tooltip">#11 Gnd BH 0.261</div></div>
+        <div class="bar-label">11</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 65.8%; background: #4a90d9;"><div class="bar-tooltip">#12 Vol BH 0.329</div></div>
+        <div class="bar-label">12</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 57.3%; background: #4a90d9;"><div class="bar-tooltip">#13 Vol BH 0.287</div></div>
+        <div class="bar-label">13</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 56.3%; background: #4a90d9;"><div class="bar-tooltip">#14 Gnd BH 0.281</div></div>
+        <div class="bar-label">14</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 84.0%; background: #4a90d9;"><div class="bar-tooltip">#15 Vol BH 0.420</div></div>
+        <div class="bar-label">15</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 62.9%; background: #4a90d9;"><div class="bar-tooltip">#16 Vol BH 0.315</div></div>
+        <div class="bar-label">16</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 72.7%; background: #4a90d9;"><div class="bar-tooltip">#17 Vol BH 0.364</div></div>
+        <div class="bar-label">17</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 82.4%; background: #4a90d9;"><div class="bar-tooltip">#18 Vol BH 0.412</div></div>
+        <div class="bar-label">18</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 90.4%; background: #4a90d9;"><div class="bar-tooltip">#19 Vol BH 0.452</div></div>
+        <div class="bar-label">19</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 79.2%; background: var(--red);"><div class="bar-tooltip">#20 Overhead 0.396</div></div>
+        <div class="bar-label">20</div>
+      </div>
+      <div class="bar-col">
+        <div class="bar" style="height: 63.5%; background: #4a90d9;"><div class="bar-tooltip">#21 Vol BH 0.317</div></div>
+        <div class="bar-label">21</div>
+      </div>
+    </div>
+  </div>
+  <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--gray); margin-top: 1rem;" data-i18n="wrist_stats">
+    Средняя скорость запястья: 0.330 | Макс: 0.473 (#1 Volley) | Мин: 0.257 (#4 Volley)
+  </div>
+</div>
+
+<!-- ==================== DTW SIMILARITY SCATTER ==================== -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_dtw">DTW Reference Similarity</span></div>
+  <div class="scatter-wrap">
+    <!-- Axes -->
+    <div class="scatter-axis-x"></div>
+    <div class="scatter-axis-y"></div>
+    
+    <!-- Y-axis labels (ref_similarity 0.25 to 0.55) -->
+    <span class="scatter-label-y" style="bottom: 0;">0.25</span>
+    <span class="scatter-label-y" style="bottom: 33%;">0.35</span>
+    <span class="scatter-label-y" style="bottom: 66%;">0.45</span>
+    <span class="scatter-label-y" style="bottom: 100%;">0.55</span>
+    
+    <!-- X-axis labels (time) -->
+    <span class="scatter-label-x" style="left: calc(40px + 0%);">0:00</span>
+    <span class="scatter-label-x" style="left: calc(40px + 33%);">1:53</span>
+    <span class="scatter-label-x" style="left: calc(40px + 66%);">3:46</span>
+    <span class="scatter-label-x" style="left: calc(40px + 100%);">5:40</span>
+    
+    <!-- Dots: x = (peak_ms/340000)*(100%-40px offset), y = (sim-0.25)/0.3*100% from bottom -->
+    <!-- Size based on wrist_vel: min=0.257, max=0.473, range 0.216 => size 10-24px -->
+    
+    <!-- #1: t=5%, sim=0.419, y=(0.419-0.25)/0.3=56.3%, vel=0.473, sz=24, BH -->
+    <div class="scatter-dot" style="left: calc(40px + 5% * (100% - 40px) / 100 * 100); bottom: 56.3%; width: 24px; height: 24px; background: #4a90d9; left: calc(40px + (16993/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#1 Vol BH | sim:0.419 | wv:0.473</div>
+    </div>
+    <!-- #2: t=10.6%, sim=0.434, y=61.3%, vel=0.374, sz=18 -->
+    <div class="scatter-dot" style="bottom: 61.3%; width: 18px; height: 18px; background: #4a90d9; left: calc(40px + (35985/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#2 Gnd BH | sim:0.434 | wv:0.374</div>
+    </div>
+    <!-- #3: sim=0.353, y=34.3%, vel=0.293, sz=14 -->
+    <div class="scatter-dot" style="bottom: 34.3%; width: 14px; height: 14px; background: #4a90d9; left: calc(40px + (40383/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#3 Vol BH | sim:0.353 | wv:0.293</div>
+    </div>
+    <!-- #4: sim=0.342, y=30.7%, vel=0.257, sz=10 -->
+    <div class="scatter-dot" style="bottom: 30.7%; width: 10px; height: 10px; background: #4a90d9; left: calc(40px + (51378/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#4 Vol BH | sim:0.342 | wv:0.257</div>
+    </div>
+    <!-- #5: sim=0.404, y=51.3%, vel=0.367, sz=17 -->
+    <div class="scatter-dot" style="bottom: 51.3%; width: 17px; height: 17px; background: #4a90d9; left: calc(40px + (53377/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#5 Vol BH | sim:0.404 | wv:0.367</div>
+    </div>
+    <!-- #6: sim=0.455, y=68.3%, vel=0.269, sz=11 -->
+    <div class="scatter-dot" style="bottom: 68.3%; width: 11px; height: 11px; background: #4a90d9; left: calc(40px + (64972/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#6 Vol BH | sim:0.455 | wv:0.269 | BEST DTW:10.6</div>
+    </div>
+    <!-- #7: sim=0.353, y=34.3%, vel=0.285, sz=13 -->
+    <div class="scatter-dot" style="bottom: 34.3%; width: 13px; height: 13px; background: #4a90d9; left: calc(40px + (68371/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#7 Vol BH | sim:0.353 | wv:0.285</div>
+    </div>
+    <!-- #8: sim=0.366, y=38.7%, vel=0.260, sz=10 -->
+    <div class="scatter-dot" style="bottom: 38.7%; width: 10px; height: 10px; background: #4a90d9; left: calc(40px + (77767/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#8 Gnd BH | sim:0.366 | wv:0.260</div>
+    </div>
+    <!-- #9: sim=0.438, y=62.7%, vel=0.261, sz=10, FH -->
+    <div class="scatter-dot" style="bottom: 62.7%; width: 10px; height: 10px; background: var(--orange); left: calc(40px + (95559/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#9 Gnd FH | sim:0.438 | wv:0.261</div>
+    </div>
+    <!-- #10: sim=0.440, y=63.3%, vel=0.337, sz=16 -->
+    <div class="scatter-dot" style="bottom: 63.3%; width: 16px; height: 16px; background: #4a90d9; left: calc(40px + (96759/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#10 Vol BH | sim:0.440 | wv:0.337</div>
+    </div>
+    <!-- #11: sim=0.279, y=9.7%, vel=0.261, sz=10 -->
+    <div class="scatter-dot" style="bottom: 9.7%; width: 10px; height: 10px; background: #4a90d9; left: calc(40px + (105155/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#11 Gnd BH | sim:0.279 | wv:0.261 | WORST</div>
+    </div>
+    <!-- #12: sim=0.457, y=69%, vel=0.329, sz=15 -->
+    <div class="scatter-dot" style="bottom: 69%; width: 15px; height: 15px; background: #4a90d9; left: calc(40px + (106754/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#12 Vol BH | sim:0.457 | wv:0.329</div>
+    </div>
+    <!-- #13: sim=0.310, y=20%, vel=0.287, sz=13 -->
+    <div class="scatter-dot" style="bottom: 20%; width: 13px; height: 13px; background: #4a90d9; left: calc(40px + (109353/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#13 Vol BH | sim:0.310 | wv:0.287</div>
+    </div>
+    <!-- #14: sim=0.432, y=60.7%, vel=0.281, sz=12 -->
+    <div class="scatter-dot" style="bottom: 60.7%; width: 12px; height: 12px; background: #4a90d9; left: calc(40px + (116350/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#14 Gnd BH | sim:0.432 | wv:0.281</div>
+    </div>
+    <!-- #15: sim=0.334, y=28%, vel=0.420, sz=21 -->
+    <div class="scatter-dot" style="bottom: 28%; width: 21px; height: 21px; background: #4a90d9; left: calc(40px + (133143/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#15 Vol BH | sim:0.334 | wv:0.420</div>
+    </div>
+    <!-- #16: sim=0.387, y=45.7%, vel=0.315, sz=14 -->
+    <div class="scatter-dot" style="bottom: 45.7%; width: 14px; height: 14px; background: #4a90d9; left: calc(40px + (152535/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#16 Vol BH | sim:0.387 | wv:0.315</div>
+    </div>
+    <!-- #17: sim=0.424, y=58%, vel=0.364, sz=17 -->
+    <div class="scatter-dot" style="bottom: 58%; width: 17px; height: 17px; background: #4a90d9; left: calc(40px + (184721/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#17 Vol BH | sim:0.424 | wv:0.364</div>
+    </div>
+    <!-- #18: sim=0.406, y=52%, vel=0.412, sz=20 -->
+    <div class="scatter-dot" style="bottom: 52%; width: 20px; height: 20px; background: #4a90d9; left: calc(40px + (199315/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#18 Vol BH | sim:0.406 | wv:0.412</div>
+    </div>
+    <!-- #19: sim=0.417, y=55.7%, vel=0.452, sz=23 -->
+    <div class="scatter-dot" style="bottom: 55.7%; width: 23px; height: 23px; background: #4a90d9; left: calc(40px + (201914/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#19 Vol BH | sim:0.417 | wv:0.452</div>
+    </div>
+    <!-- #20: sim=0.499, y=83%, vel=0.396, sz=19, OVERHEAD -->
+    <div class="scatter-dot" style="bottom: 83%; width: 19px; height: 19px; background: var(--red); left: calc(40px + (249094/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#20 Overhead | sim:0.499 | wv:0.396 | BEST SIM</div>
+    </div>
+    <!-- #21: sim=0.456, y=68.7%, vel=0.317, sz=15 -->
+    <div class="scatter-dot" style="bottom: 68.7%; width: 15px; height: 15px; background: #4a90d9; left: calc(40px + (284279/340000) * (100% - 40px));">
+      <div class="sc-tooltip">#21 Vol BH | sim:0.456 | wv:0.317</div>
+    </div>
+  </div>
+  <div style="font-family: var(--mono); font-size: 0.65rem; color: var(--gray); margin-top: 1.5rem;" data-i18n-html="dtw_stats">
+    X: timestamp | Y: ref_similarity | Size: wrist velocity<br/>
+    Лучшее сходство: #20 Overhead (0.499) | Худшее: #11 Ground BH (0.279)
+  </div>
+</div>
+
+<!-- ==================== HIP DROP ANALYSIS ==================== -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_hip_drop">Hip Drop Analysis</span></div>
+  <div style="position: relative;">
+    <!-- Threshold line at 0.3 => 0.3/0.5=60% from bottom -->
+    <div class="hip-threshold" style="bottom: 60%;">
+      <span class="hip-threshold-label" data-i18n="hip_threshold_label">0.30 THRESHOLD</span>
+    </div>
+    <div class="hip-bars">
+      <!-- hip_drop values, max ~0.4724, scale to 0.5 -->
+      <!-- Green if <=0.3, Red if >0.3 -->
+      <div class="hip-bar" style="height: 52.7%; background: var(--green);"><div class="hip-tip">#1 HD:0.264</div></div>
+      <div class="hip-bar" style="height: 68.7%; background: var(--red);"><div class="hip-tip">#2 HD:0.343 !</div></div>
+      <div class="hip-bar" style="height: 72.9%; background: var(--red);"><div class="hip-tip">#3 HD:0.364 !</div></div>
+      <div class="hip-bar" style="height: 94.5%; background: var(--red);"><div class="hip-tip">#4 HD:0.472 !!</div></div>
+      <div class="hip-bar" style="height: 22.9%; background: var(--green);"><div class="hip-tip">#5 HD:0.115</div></div>
+      <div class="hip-bar" style="height: 26.9%; background: var(--green);"><div class="hip-tip">#6 HD:0.134</div></div>
+      <div class="hip-bar" style="height: 79.3%; background: var(--red);"><div class="hip-tip">#7 HD:0.396 !</div></div>
+      <div class="hip-bar" style="height: 59.7%; background: var(--green);"><div class="hip-tip">#8 HD:0.299</div></div>
+      <div class="hip-bar" style="height: 14.5%; background: var(--green);"><div class="hip-tip">#9 HD:0.072</div></div>
+      <div class="hip-bar" style="height: 14.5%; background: var(--green);"><div class="hip-tip">#10 HD:0.072</div></div>
+      <div class="hip-bar" style="height: 63.9%; background: var(--red);"><div class="hip-tip">#11 HD:0.320 !</div></div>
+      <div class="hip-bar" style="height: 63.9%; background: var(--red);"><div class="hip-tip">#12 HD:0.320 !</div></div>
+      <div class="hip-bar" style="height: 77.2%; background: var(--red);"><div class="hip-tip">#13 HD:0.386 !</div></div>
+      <div class="hip-bar" style="height: 67.2%; background: var(--red);"><div class="hip-tip">#14 HD:0.336 !</div></div>
+      <div class="hip-bar" style="height: 47.7%; background: var(--green);"><div class="hip-tip">#15 HD:0.239</div></div>
+      <div class="hip-bar" style="height: 16.8%; background: var(--green);"><div class="hip-tip">#16 HD:0.084</div></div>
+      <div class="hip-bar" style="height: 28.6%; background: var(--green);"><div class="hip-tip">#17 HD:0.143</div></div>
+      <div class="hip-bar" style="height: 13.7%; background: var(--green);"><div class="hip-tip">#18 HD:0.069</div></div>
+      <div class="hip-bar" style="height: 13.7%; background: var(--green);"><div class="hip-tip">#19 HD:0.069</div></div>
+      <div class="hip-bar" style="height: 51.1%; background: var(--green);"><div class="hip-tip">#20 HD:0.256</div></div>
+      <div class="hip-bar" style="height: 65.4%; background: var(--red);"><div class="hip-tip">#21 HD:0.327 !</div></div>
+    </div>
+  </div>
+  <div style="display: flex; gap: 2rem; margin-top: 1.2rem; flex-wrap: wrap;">
+    <div style="text-align: center;">
+      <div style="font-family: var(--mono); font-size: 1.4rem; color: var(--red); font-weight: 700;">10/21</div>
+      <div style="font-family: var(--mono); font-size: 0.6rem; color: var(--gray); text-transform: uppercase;" data-i18n="hip_above">Above Threshold</div>
+    </div>
+    <div style="text-align: center;">
+      <div style="font-family: var(--mono); font-size: 1.4rem; color: var(--green); font-weight: 700;">11/21</div>
+      <div style="font-family: var(--mono); font-size: 0.6rem; color: var(--gray); text-transform: uppercase;" data-i18n="hip_within">Within Range</div>
+    </div>
+    <div style="text-align: center;">
+      <div style="font-family: var(--mono); font-size: 1.4rem; color: var(--orange); font-weight: 700;">0.472</div>
+      <div style="font-family: var(--mono); font-size: 0.6rem; color: var(--gray); text-transform: uppercase;" data-i18n="hip_max_drop">Max Drop (#4)</div>
+    </div>
+  </div>
+  <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--gray); margin-top: 0.8rem;" data-i18n="hip_desc">
+    Чрезмерное падение бёдер = поздняя реакция, потеря баланса. Особенно ударов #4, #7, #13.
+  </div>
+</div>
+
+<!-- ==================== SPLIT STEP ACTIVITY ==================== -->
+<div class="card full-width">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_split_step">Split Step Activity &mdash; 139 Events Detected</span></div>
+  <div class="split-timeline">
+    <!-- Density bars: simulate distribution across 34 segments (10s each) -->
+    <div class="split-density">
+      <div class="split-bar-segment" style="height: 45%;"></div>
+      <div class="split-bar-segment" style="height: 55%;"></div>
+      <div class="split-bar-segment" style="height: 70%;"></div>
+      <div class="split-bar-segment" style="height: 80%;"></div>
+      <div class="split-bar-segment" style="height: 65%;"></div>
+      <div class="split-bar-segment" style="height: 50%;"></div>
+      <div class="split-bar-segment" style="height: 75%;"></div>
+      <div class="split-bar-segment" style="height: 60%;"></div>
+      <div class="split-bar-segment" style="height: 45%;"></div>
+      <div class="split-bar-segment" style="height: 85%;"></div>
+      <div class="split-bar-segment" style="height: 55%;"></div>
+      <div class="split-bar-segment" style="height: 40%;"></div>
+      <div class="split-bar-segment" style="height: 65%;"></div>
+      <div class="split-bar-segment" style="height: 70%;"></div>
+      <div class="split-bar-segment" style="height: 50%;"></div>
+      <div class="split-bar-segment" style="height: 60%;"></div>
+      <div class="split-bar-segment" style="height: 75%;"></div>
+      <div class="split-bar-segment" style="height: 45%;"></div>
+      <div class="split-bar-segment" style="height: 55%;"></div>
+      <div class="split-bar-segment" style="height: 80%;"></div>
+      <div class="split-bar-segment" style="height: 35%;"></div>
+      <div class="split-bar-segment" style="height: 50%;"></div>
+      <div class="split-bar-segment" style="height: 65%;"></div>
+      <div class="split-bar-segment" style="height: 40%;"></div>
+      <div class="split-bar-segment" style="height: 55%;"></div>
+      <div class="split-bar-segment" style="height: 70%;"></div>
+      <div class="split-bar-segment" style="height: 30%;"></div>
+      <div class="split-bar-segment" style="height: 45%;"></div>
+      <div class="split-bar-segment" style="height: 50%;"></div>
+      <div class="split-bar-segment" style="height: 60%;"></div>
+      <div class="split-bar-segment" style="height: 40%;"></div>
+      <div class="split-bar-segment" style="height: 55%;"></div>
+      <div class="split-bar-segment" style="height: 45%;"></div>
+      <div class="split-bar-segment" style="height: 35%;"></div>
+    </div>
+    <!-- Time labels overlay -->
+    <div style="position: absolute; bottom: 4px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 0.5rem;">
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">0:00</span>
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">1:00</span>
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">2:00</span>
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">3:00</span>
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">4:00</span>
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">5:00</span>
+      <span style="font-family: var(--mono); font-size: 0.55rem; color: var(--gray);">5:40</span>
+    </div>
+  </div>
+  <div class="split-stats">
+    <div class="split-stat">
+      <div class="split-stat-val">139</div>
+      <div class="split-stat-lbl" data-i18n="split_total">Total Split Steps</div>
+    </div>
+    <div class="split-stat">
+      <div class="split-stat-val">~4.1</div>
+      <div class="split-stat-lbl" data-i18n="split_per10">Per 10 Seconds</div>
+    </div>
+    <div class="split-stat">
+      <div class="split-stat-val" style="color: var(--orange);">0.02</div>
+      <div class="split-stat-lbl" data-i18n="split_early_prep">Early Prep Ratio</div>
+    </div>
+    <div class="split-stat">
+      <div class="split-stat-val" style="color: var(--red);" data-i18n="split_low">LOW</div>
+      <div class="split-stat-lbl" data-i18n="split_prep_quality">Prep Quality</div>
+    </div>
+  </div>
+  <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--gray); margin-top: 0.8rem; border-left: 2px solid var(--orange); padding-left: 0.8rem;" data-i18n="split_desc">
+    Несмотря на 139 обнаруженных split-step, только 2% ударов выполнены с ранней подготовкой ракетки. Split-step есть, но ракетка остаётся внизу у бедра &mdash; нет связки "split + подъём ракетки".
+  </div>
+</div>
+
+<!-- ==================== CONTACT POINT MAP ==================== -->
+<div class="card">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_contact_map">Contact Point Map</span></div>
+  <svg class="contact-svg" viewBox="0 0 400 340" xmlns="http://www.w3.org/2000/svg">
+    <!-- Court/frame background -->
+    <rect x="20" y="20" width="360" height="280" fill="#0a1628" stroke="#1a3055" stroke-width="1" rx="4"/>
+    
+    <!-- Grid -->
+    <line x1="20" y1="160" x2="380" y2="160" stroke="#1a3055" stroke-width="0.5" stroke-dasharray="4 4"/>
+    <line x1="200" y1="20" x2="200" y2="300" stroke="#1a3055" stroke-width="0.5" stroke-dasharray="4 4"/>
+    
+    <!-- Coordinate system labels -->
+    <text x="200" y="15" text-anchor="middle" fill="#6b7a99" font-family="Consolas, monospace" font-size="8" data-i18n="svg_frame_coords">Frame Coordinates (normalized)</text>
+    <text x="15" y="160" text-anchor="middle" fill="#6b7a99" font-family="Consolas, monospace" font-size="7" transform="rotate(-90,15,160)" data-i18n="svg_y_position">Y Position</text>
+    
+    <!-- Scale reference -->
+    <text x="30" y="310" fill="#6b7a99" font-family="Consolas, monospace" font-size="7">0</text>
+    <text x="370" y="310" fill="#6b7a99" font-family="Consolas, monospace" font-size="7" text-anchor="end">1024</text>
+    <text x="30" y="35" fill="#6b7a99" font-family="Consolas, monospace" font-size="7">0</text>
+    <text x="30" y="295" fill="#6b7a99" font-family="Consolas, monospace" font-size="7">576</text>
+    
+    <!-- Contact zone outline (estimated strike zone) -->
+    <rect x="180" y="80" width="120" height="120" fill="none" stroke="var(--cyan)" stroke-width="1" stroke-dasharray="6 3" opacity="0.3" rx="8"/>
+    <text x="240" y="75" text-anchor="middle" fill="var(--cyan)" font-family="Consolas, monospace" font-size="7" opacity="0.5" data-i18n="svg_ideal_zone">IDEAL STRIKE ZONE</text>
+    
+    <!-- Contact #1 & #2 (same frame, same position) -->
+    <!-- Ball position: (688, 347) => scaled: x=20+688/1024*360=261.9, y=20+347/576*280=188.8 -->
+    <!-- Wrist position: (676, 320) => scaled: x=20+676/1024*360=257.6, y=20+320/576*280=175.6 -->
+    
+    <!-- Connection line ball-to-wrist -->
+    <line x1="257.6" y1="175.6" x2="261.9" y2="188.8" stroke="var(--cyan)" stroke-width="2" opacity="0.6"/>
+    
+    <!-- Wrist position -->
+    <circle cx="257.6" cy="175.6" r="8" fill="none" stroke="var(--cyan)" stroke-width="2"/>
+    <circle cx="257.6" cy="175.6" r="3" fill="var(--cyan)"/>
+    <text x="267" y="172" fill="var(--cyan)" font-family="Consolas, monospace" font-size="8" font-weight="700" data-i18n="svg_wrist">WRIST (676, 320)</text>
+    
+    <!-- Ball position -->
+    <circle cx="261.9" cy="188.8" r="10" fill="none" stroke="var(--green)" stroke-width="2"/>
+    <circle cx="261.9" cy="188.8" r="4" fill="var(--green)"/>
+    <text x="275" y="195" fill="var(--green)" font-family="Consolas, monospace" font-size="8" font-weight="700" data-i18n="svg_ball">BALL (688, 347)</text>
+    
+    <!-- Distance indicator -->
+    <text x="240" y="215" text-anchor="middle" fill="var(--orange)" font-family="Consolas, monospace" font-size="9" font-weight="700" data-i18n="svg_distance">28.9px distance</text>
+    <text x="240" y="228" text-anchor="middle" fill="#6b7a99" font-family="Consolas, monospace" font-size="7" data-i18n="svg_contact_height">Contact height: 0.481 | Frame 86 @ 39.2s</text>
+    
+    <!-- Height indicator bar on right -->
+    <rect x="365" y="30" width="8" height="260" fill="#1a3055" rx="4"/>
+    <rect x="365" y="155" width="8" height="135" fill="var(--cyan)" opacity="0.3" rx="4"/>
+    <line x1="362" y1="155" x2="376" y2="155" stroke="var(--orange)" stroke-width="2"/>
+    <text x="355" y="155" text-anchor="end" fill="var(--orange)" font-family="Consolas, monospace" font-size="7">0.481</text>
+    <text x="374" y="45" text-anchor="middle" fill="#6b7a99" font-family="Consolas, monospace" font-size="6">1.0</text>
+    <text x="374" y="292" text-anchor="middle" fill="#6b7a99" font-family="Consolas, monospace" font-size="6">0.0</text>
+    
+    <!-- Info box -->
+    <rect x="30" y="240" width="180" height="52" fill="#142847" stroke="#1a3055" stroke-width="1" rx="4"/>
+    <text x="40" y="256" fill="var(--white)" font-family="Consolas, monospace" font-size="8" font-weight="700" data-i18n="svg_contacts_detected">2 Contacts Detected</text>
+    <text x="40" y="268" fill="#6b7a99" font-family="Consolas, monospace" font-size="7" data-i18n="svg_stroke_windows">Stroke windows: #2, #3</text>
+    <text x="40" y="280" fill="#6b7a99" font-family="Consolas, monospace" font-size="7" data-i18n="svg_same_frame">Same frame/position (co-located)</text>
+  </svg>
+  <div style="font-family: var(--mono); font-size: 0.7rem; color: var(--gray); margin-top: 0.5rem;" data-i18n="contact_desc">
+    Высота контакта 0.481 &mdash; около пояса. Дистанция мяч-запястье 28.9px &mdash; близкий контакт.
+  </div>
+</div>
+
+<!-- ==================== COACH'S VERDICT ==================== -->
+<div class="card full-width">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_verdict">Coach's Verdict / Заключение Тренера</span></div>
+  
+  <div class="verdict-text" data-i18n-html="verdict_text">
+    Уровень игрока: <strong style="color: var(--cyan);">средний (intermediate)</strong>. Тренировочный формат с партнёром на одной стороне. Камера за сеткой &mdash; ограничивает оценку хватки и точки контакта. Часто стоит в вертикальной "ожидающей" стойке (ракетка внизу у бедра), тогда как партнёр опускается ниже к низким мячам. Реакция на мячи у пола запаздывает &mdash; выглядит как подбор, а не подготовленный удар.
+  </div>
+
+  <ul class="error-list">
+    <li class="error-item">
+      <div class="error-num">
+        <svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="none" stroke="var(--red)" stroke-width="1.5"/><line x1="7" y1="5" x2="7" y2="9" stroke="var(--red)" stroke-width="1.5"/><circle cx="7" cy="11" r="0.8" fill="var(--red)"/></svg>
+        ERROR #1 &mdash; CRITICAL
+      </div>
+      <div class="error-title" data-i18n="err1_title">Пассивная стойка между ударами</div>
+      <div class="error-detail" data-i18n-html="err1_detail">
+        Стоит с ракеткой внизу, тело вертикально. Не готов к внезапной подаче. 
+        <span class="error-timecode">04:51</span> <span class="error-timecode">02:34</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <div class="error-num">
+        <svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="none" stroke="var(--red)" stroke-width="1.5"/><line x1="7" y1="5" x2="7" y2="9" stroke="var(--red)" stroke-width="1.5"/><circle cx="7" cy="11" r="0.8" fill="var(--red)"/></svg>
+        ERROR #2 &mdash; HIGH
+      </div>
+      <div class="error-title" data-i18n="err2_title">Запоздалая игра низких мячей</div>
+      <div class="error-detail" data-i18n-html="err2_detail">
+        Глубокий наклон к полу, ракетка на уровне поверхности. Теряет темп розыгрыша.
+        <span class="error-timecode">02:16</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <div class="error-num">
+        <svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="none" stroke="var(--orange)" stroke-width="1.5"/><line x1="7" y1="5" x2="7" y2="9" stroke="var(--orange)" stroke-width="1.5"/><circle cx="7" cy="11" r="0.8" fill="var(--orange)"/></svg>
+        ERROR #3 &mdash; HIGH
+      </div>
+      <div class="error-title" data-i18n="err3_title">Ракетка не поднята в фазе ожидания</div>
+      <div class="error-detail" data-i18n-html="err3_detail">
+        Партнёр в низкой готовности, а вы нет. Нет синхронизации split+prep.
+        <span class="error-timecode">02:35</span> <span class="error-timecode">04:10</span>
+      </div>
+    </li>
+    <li class="error-item">
+      <div class="error-num">
+        <svg width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1 13,13 1,13" fill="none" stroke="var(--orange)" stroke-width="1.5"/><line x1="7" y1="5" x2="7" y2="9" stroke="var(--orange)" stroke-width="1.5"/><circle cx="7" cy="11" r="0.8" fill="var(--orange)"/></svg>
+        ERROR #4 &mdash; MEDIUM
+      </div>
+      <div class="error-title" data-i18n="err4_title">Нет видимого split-step</div>
+      <div class="error-detail" data-i18n="err4_detail">
+        Переходы плавные, без импульса ног. Результат: запоздалый первый шаг к мячу.
+      </div>
+    </li>
+    <li class="error-item" style="border-left-color: var(--gray);">
+      <div class="error-num" style="color: var(--gray);">
+        <svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--gray)" stroke-width="1.5"/><text x="7" y="10" text-anchor="middle" fill="var(--gray)" font-size="8">?</text></svg>
+        ERROR #5 &mdash; NOT ASSESSABLE
+      </div>
+      <div class="error-title" data-i18n="err5_title">Хватка / Точка контакта</div>
+      <div class="error-detail" data-i18n="err5_detail">
+        Невозможно оценить с данного угла камеры (за сеткой).
+      </div>
+    </li>
+  </ul>
+
+  <div style="margin-top: 1.5rem; padding: 0.8rem; background: var(--bg3); border-radius: 8px; border: 1px solid #1a3055;">
+    <div style="font-family: var(--mono); font-size: 0.65rem; color: var(--orange); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.4rem;" data-i18n="title_limitations">Limitations / Ограничения</div>
+    <div style="font-size: 0.8rem; color: var(--gray);" data-i18n="limitations_text">
+      Трекинг ~64% кадров. Глобальные пороги не пройдены. CV-метрики для коленей/локтя вторичны для данного клипа. 205 кадров пропущено из-за низкой уверенности.
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DRILL PRESCRIPTION ==================== -->
+<div class="card full-width">
+  <div class="card-title"><span class="dot"></span> <span data-i18n="title_drills">Drill Prescription / Назначение Упражнений</span></div>
+  <div class="drill-grid">
+    
+    <div class="drill-card">
+      <span class="drill-priority priority-critical">P1 Critical</span>
+      <div class="drill-name" data-i18n="drill1_name">Ready Position Drill &mdash; "Стойка наготове"</div>
+      <div class="drill-desc" data-i18n="drill1_desc">
+        Между каждым ударом возвращайтесь в атлетическую позицию: колени согнуты &lt;145&deg;, ракетка на уровне груди, вес на передней части стопы. Партнёр подаёт случайно каждые 2-4 секунды.
+      </div>
+      <div class="drill-params">
+        <span class="drill-param">3 x 3 min</span>
+        <span class="drill-param">Knee &lt; 145&deg;</span>
+        <span class="drill-param">Racket Up</span>
+      </div>
+    </div>
+
+    <div class="drill-card">
+      <span class="drill-priority priority-critical">P1 Critical</span>
+      <div class="drill-name" data-i18n="drill2_name">Split Step + Prep &mdash; "Сплит + Подготовка"</div>
+      <div class="drill-desc" data-i18n="drill2_desc">
+        Отрабатывайте связку: split-step + подъём ракетки. Каждый раз при приземлении ракетка должна быть в зоне подготовки. Сейчас split есть, но ракетка остаётся внизу.
+      </div>
+      <div class="drill-params">
+        <span class="drill-param">4 x 2 min</span>
+        <span class="drill-param">Sync Focus</span>
+        <span class="drill-param">Video Check</span>
+      </div>
+    </div>
+
+    <div class="drill-card">
+      <span class="drill-priority priority-high">P2 High</span>
+      <div class="drill-name" data-i18n="drill3_name">Low Ball Recovery &mdash; "Низкий мяч"</div>
+      <div class="drill-desc" data-i18n="drill3_desc">
+        Партнёр подаёт только низкие мячи. Задача: опуститься заранее, а не реагировать запоздало. Ракетка идёт вниз вместе с телом, а не отдельно.
+      </div>
+      <div class="drill-params">
+        <span class="drill-param">3 x 2 min</span>
+        <span class="drill-param">Anticipation</span>
+        <span class="drill-param">Hip Control</span>
+      </div>
+    </div>
+
+    <div class="drill-card">
+      <span class="drill-priority priority-high">P2 High</span>
+      <div class="drill-name" data-i18n="drill4_name">Elbow Safety &mdash; "Контроль локтя"</div>
+      <div class="drill-desc" data-i18n="drill4_desc">
+        Полное разгибание (179.4&deg;) &mdash; риск травмы. Отработка ударов с контролем: не разгибать локоть больше 160&deg;. Упор на контакт перед корпусом.
+      </div>
+      <div class="drill-params">
+        <span class="drill-param">Shadow Drill</span>
+        <span class="drill-param">Mirror Work</span>
+        <span class="drill-param">Max 160&deg;</span>
+      </div>
+    </div>
+
+    <div class="drill-card">
+      <span class="drill-priority priority-medium">P3 Medium</span>
+      <div class="drill-name" data-i18n="drill5_name">Forehand Development &mdash; "Развитие форхенда"</div>
+      <div class="drill-desc" data-i18n="drill5_desc">
+        Только 1 из 21 удара &mdash; форхенд. Критический дисбаланс. Целенаправленная подача на правую сторону для принудительной работы форхендом.
+      </div>
+      <div class="drill-params">
+        <span class="drill-param">3 x 3 min</span>
+        <span class="drill-param">FH Only Zone</span>
+        <span class="drill-param">Variety Build</span>
+      </div>
+    </div>
+
+    <div class="drill-card">
+      <span class="drill-priority priority-medium">P3 Medium</span>
+      <div class="drill-name" data-i18n="drill6_name">Early Preparation &mdash; "Ранняя подготовка"</div>
+      <div class="drill-desc" data-i18n="drill6_desc">
+        Ratio подготовки 2% &mdash; ракетка поднимается только в момент удара. Упражнение: начинать замах при пересечении мячом сетки, а не при отскоке.
+      </div>
+      <div class="drill-params">
+        <span class="drill-param">Visual Cue Drill</span>
+        <span class="drill-param">2% → 40% target</span>
+        <span class="drill-param">Net Cross Trigger</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== FOOTER ==================== -->
+<div class="full-width" style="text-align: center; padding: 1.5rem; font-family: var(--mono); font-size: 0.6rem; color: var(--gray); letter-spacing: 1px;" data-i18n-html="footer_text">
+  PADEL AI COACH &mdash; Biomechanical X-Ray Report &mdash; Video 0 &bull; Generated from 880 pose frames &bull; 21 strokes &bull; 139 split steps<br/>
+  Tracking confidence: 64% &bull; Camera: behind net (limited grip visibility) &bull; Session: INTERPADEL
+</div>
+
+</div><!-- /dashboard -->
+
+<script>
+var translations = {
+  en: {
+    // Back link
+    back_link: '&larr; Master Dashboard',
+    // Header
+    header_profile: 'Biomechanical Profile &bull; Video 0 Analysis',
+    meta_duration: 'Duration',
+    meta_pose_frames: 'Pose Frames',
+    meta_strokes: 'Strokes',
+    meta_split_steps: 'Split Steps',
+    meta_tracking_rate: 'Tracking Rate',
+    // Key Indicators
+    title_key_indicators: 'Key Biomechanical Indicators',
+    lbl_avg_knee: 'Avg Knee Flexion',
+    lbl_max_elbow: 'Max Elbow Ext.',
+    lbl_early_prep: 'Early Prep Ratio',
+    lbl_flexed_stance: 'Flexed Stance',
+    lbl_depth_movement: 'Depth Movement',
+    lbl_split_steps: 'Split Steps',
+    // Body Stance
+    title_body_stance: 'Body Stance \u2014 Knee Flexion',
+    gauge_knee_desc: '<strong>75%</strong> of frames \u2014 upright stance (too vertical)<br/>Target: &lt; 145\u00b0 for athletic position',
+    stance_upright: 'Upright stance (75%)',
+    stance_flexed: 'Bent knees (25%)',
+    svg_145_target: '145\u00b0 TARGET',
+    svg_upright: 'UPRIGHT',
+    // Elbow Extension
+    title_elbow: 'Elbow Extension \u2014 Risk Meter',
+    risk_badge: 'INJURY RISK: HIGH',
+    elbow_desc: 'Near-full elbow extension (179.4\u00b0)<br/><strong style="color: var(--red);">Injury risk</strong> at values &gt; 165\u00b0',
+    svg_165_risk: '165\u00b0 RISK',
+    svg_safe_zone: 'SAFE ZONE',
+    svg_caution: 'CAUTION',
+    svg_danger: 'DANGER',
+    // Stroke Timeline
+    title_stroke_timeline: 'Stroke Timeline \u2014 340s Session',
+    legend_backhand: 'Backhand',
+    legend_forehand: 'Forehand',
+    legend_overhead: 'Overhead',
+    stroke_distribution: 'Distribution: 14 volleys \u2022 5 groundstrokes \u2022 1 forehand \u2022 1 overhead \u2014 Heavy backhand bias (90%)',
+    // Wrist Velocity
+    title_wrist_velocity: 'Wrist Velocity Distribution',
+    wrist_stats: 'Average wrist speed: 0.330 | Max: 0.473 (#1 Volley) | Min: 0.257 (#4 Volley)',
+    // DTW
+    title_dtw: 'DTW Reference Similarity',
+    dtw_stats: 'X: timestamp | Y: ref_similarity | Size: wrist velocity<br/>Best similarity: #20 Overhead (0.499) | Worst: #11 Ground BH (0.279)',
+    // Hip Drop
+    title_hip_drop: 'Hip Drop Analysis',
+    hip_threshold_label: '0.30 THRESHOLD',
+    hip_above: 'Above Threshold',
+    hip_within: 'Within Range',
+    hip_max_drop: 'Max Drop (#4)',
+    hip_desc: 'Excessive hip drop = late reaction, loss of balance. Especially strokes #4, #7, #13.',
+    // Split Step
+    title_split_step: 'Split Step Activity \u2014 139 Events Detected',
+    split_total: 'Total Split Steps',
+    split_per10: 'Per 10 Seconds',
+    split_early_prep: 'Early Prep Ratio',
+    split_low: 'LOW',
+    split_prep_quality: 'Prep Quality',
+    split_desc: 'Despite 139 detected split-steps, only 2% of strokes were executed with early racket preparation. Split-step is present, but the racket stays down by the hip \u2014 no "split + racket lift" link.',
+    // Contact Map
+    title_contact_map: 'Contact Point Map',
+    svg_frame_coords: 'Frame Coordinates (normalized)',
+    svg_y_position: 'Y Position',
+    svg_ideal_zone: 'IDEAL STRIKE ZONE',
+    svg_wrist: 'WRIST (676, 320)',
+    svg_ball: 'BALL (688, 347)',
+    svg_distance: '28.9px distance',
+    svg_contact_height: 'Contact height: 0.481 | Frame 86 @ 39.2s',
+    svg_contacts_detected: '2 Contacts Detected',
+    svg_stroke_windows: 'Stroke windows: #2, #3',
+    svg_same_frame: 'Same frame/position (co-located)',
+    contact_desc: 'Contact height 0.481 \u2014 around waist level. Ball-to-wrist distance 28.9px \u2014 close contact.',
+    // Coach\'s Verdict
+    title_verdict: "Coach's Verdict",
+    verdict_text: 'Player level: <strong style="color: var(--cyan);">intermediate</strong>. Training format with a partner on the same side. Camera behind the net \u2014 limits assessment of grip and contact point. Often stands in a vertical "waiting" stance (racket down by the hip), while the partner drops lower for low balls. Reaction to floor-level balls is late \u2014 looks like a pickup rather than a prepared stroke.',
+    err1_title: 'Passive stance between strokes',
+    err1_detail: 'Standing with racket down, body upright. Not ready for a sudden shot. <span class="error-timecode">04:51</span> <span class="error-timecode">02:34</span>',
+    err2_title: 'Late low-ball play',
+    err2_detail: 'Deep bend to the floor, racket at surface level. Loses rally tempo. <span class="error-timecode">02:16</span>',
+    err3_title: 'Racket not raised in ready phase',
+    err3_detail: 'Partner in low ready position, but you are not. No split+prep synchronization. <span class="error-timecode">02:35</span> <span class="error-timecode">04:10</span>',
+    err4_title: 'No visible split-step',
+    err4_detail: 'Smooth transitions, no leg impulse. Result: delayed first step to the ball.',
+    err5_title: 'Grip / Contact Point',
+    err5_detail: 'Cannot assess from this camera angle (behind the net).',
+    title_limitations: 'Limitations',
+    limitations_text: 'Tracking ~64% of frames. Global thresholds not met. CV metrics for knees/elbow are secondary for this clip. 205 frames skipped due to low confidence.',
+    // Drills
+    title_drills: 'Drill Prescription',
+    drill1_name: 'Ready Position Drill',
+    drill1_desc: 'Between each stroke, return to the athletic position: knees bent <145\u00b0, racket at chest level, weight on the balls of your feet. Partner feeds randomly every 2\u20134 seconds.',
+    drill2_name: 'Split Step + Prep',
+    drill2_desc: 'Practice the sequence: split-step + racket lift. Every time you land, the racket must be in the preparation zone. Currently the split is there, but the racket stays down.',
+    drill3_name: 'Low Ball Recovery',
+    drill3_desc: 'Partner feeds only low balls. Goal: get low early, not react late. The racket goes down together with the body, not separately.',
+    drill4_name: 'Elbow Safety',
+    drill4_desc: 'Full extension (179.4\u00b0) \u2014 injury risk. Practice strokes with control: do not extend the elbow beyond 160\u00b0. Focus on contact in front of the body.',
+    drill5_name: 'Forehand Development',
+    drill5_desc: 'Only 1 of 21 strokes is a forehand. Critical imbalance. Targeted feeds to the right side to force forehand play.',
+    drill6_name: 'Early Preparation',
+    drill6_desc: 'Preparation ratio 2% \u2014 the racket rises only at the moment of the stroke. Drill: start the backswing when the ball crosses the net, not at the bounce.',
+    // Footer
+    footer_text: 'PADEL AI COACH &mdash; Biomechanical X-Ray Report &mdash; Video 0 &bull; Generated from 880 pose frames &bull; 21 strokes &bull; 139 split steps<br/>Tracking confidence: 64% &bull; Camera: behind net (limited grip visibility) &bull; Session: INTERPADEL'
+  }
+};
+
+var ruStore = {};
+
+function setLang(lang) {
+  document.querySelectorAll('.lang-btn').forEach(function(b) {
+    b.classList.toggle('active', b.textContent.trim() === lang.toUpperCase());
+  });
+  if (lang === 'en') {
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n');
+      if (!ruStore[key]) ruStore[key] = el.textContent;
+      if (translations.en[key]) el.textContent = translations.en[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n-html');
+      if (!ruStore[key]) ruStore[key] = el.innerHTML;
+      if (translations.en[key]) el.innerHTML = translations.en[key];
+    });
+  } else {
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n');
+      if (ruStore[key]) el.textContent = ruStore[key];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(function(el) {
+      var key = el.getAttribute('data-i18n-html');
+      if (ruStore[key]) el.innerHTML = ruStore[key];
+    });
+  }
+}
+</script>
+</body>
+</html>

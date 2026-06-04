@@ -8,16 +8,26 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+.pytest_cache/
 
 # Runtime data
 input/**
 !input/.gitkeep
 output/**
 !output/.gitkeep
+!output/*.html
+!output/*.json
+!output/evidence/
+!output/evidence/**
 runs/**
 !runs/.gitkeep
 .cache/
+.benchmarks/
+
+# Pipeline-generated root-level HTML (use output/ instead)
+/coaching_dashboard*.html
 
 # IDE
 .idea/
 .vscode/
+.cursor/

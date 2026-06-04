@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from padel_ai_coach.cv.metrics.segmentation import StrokeWindow, segment_strokes
+
 # MediaPipe Pose landmark indices
 L_SHOULDER, R_SHOULDER = 11, 12
 L_ELBOW, R_ELBOW = 13, 14
@@ -52,19 +54,47 @@ class DomainMetrics:
     confidence: str = "medium"
 
 
-def analyze_pose_series(frames: list[tuple[float, np.ndarray]]) -> dict[str, DomainMetrics]:
+@dataclass
+class AnalysisResult:
+    """Full analysis output including per-clip metrics and stroke events."""
+
+    domains: dict[str, DomainMetrics]
+    stroke_events: list[StrokeWindow] = field(default_factory=list)
+
+
+def analyze_pose_series(
+    frames: list[tuple[float, np.ndarray]],
+    *,
+    dominant: str = "right",
+) -> dict[str, DomainMetrics]:
+    """Analyze pose series and return per-domain metrics.
+
+    Use :func:`analyze_pose_series_full` for the extended result that includes
+    stroke segmentation events.
+    """
+    return analyze_pose_series_full(frames, dominant=dominant).domains
+
+
+def analyze_pose_series_full(
+    frames: list[tuple[float, np.ndarray]],
+    *,
+    dominant: str = "right",
+) -> AnalysisResult:
     if not frames:
         empty = DomainMetrics("ready_position", confidence="insufficient_footage")
-        return {
-            "ready_position": empty,
-            "footwork": DomainMetrics("footwork", confidence="insufficient_footage"),
-            "stroke_technique": DomainMetrics("stroke_technique", confidence="insufficient_footage"),
-            "grip": DomainMetrics("grip", confidence="insufficient_footage"),
-            "positioning_tactics": DomainMetrics("positioning_tactics", confidence="low"),
-            "biomechanics_injury_prevention": DomainMetrics(
-                "biomechanics_injury_prevention", confidence="insufficient_footage"
-            ),
-        }
+        return AnalysisResult(
+            domains={
+                "ready_position": empty,
+                "footwork": DomainMetrics("footwork", confidence="insufficient_footage"),
+                "stroke_technique": DomainMetrics("stroke_technique", confidence="insufficient_footage"),
+                "grip": DomainMetrics("grip", confidence="insufficient_footage"),
+                "positioning_tactics": DomainMetrics("positioning_tactics", confidence="low"),
+                "biomechanics_injury_prevention": DomainMetrics(
+                    "biomechanics_injury_prevention", confidence="insufficient_footage"
+                ),
+            },
+            stroke_events=[],
+        )
 
     knee_angles: list[tuple[float, float]] = []
     wrist_heights: list[tuple[float, float]] = []
@@ -195,7 +225,36 @@ def analyze_pose_series(frames: list[tuple[float, np.ndarray]]) -> dict[str, Dom
         if max_elbow > 165:
             bio.confidence = "high"
 
-    return {
+    # Stroke segmentation
+    stroke_events = segment_strokes(frames, dominant=dominant)
+    if stroke_events:
+        stroke.observations.append(
+            MetricObservation(
+                "stroke_count",
+                len(stroke_events),
+                stroke_events[0].peak_ms,
+                "medium",
+                f"Обнаружено {len(stroke_events)} ударов: "
+                + ", ".join(
+                    f"{e.type_hint} ({e.peak_ms / 1000:.1f}s)"
+                    for e in stroke_events[:5]
+                )
+                + ("..." if len(stroke_events) > 5 else ""),
+            )
+        )
+        overhead_count = sum(1 for e in stroke_events if e.type_hint == "overhead")
+        if overhead_count:
+            stroke.observations.append(
+                MetricObservation(
+                    "overhead_count",
+                    overhead_count,
+                    next(e.peak_ms for e in stroke_events if e.type_hint == "overhead"),
+                    "medium",
+                    f"Верхних ударов: {overhead_count} (bandeja/víbora/remate — уточнение требует классификатора).",
+                )
+            )
+
+    domains = {
         "ready_position": ready,
         "footwork": footwork,
         "stroke_technique": stroke,
@@ -203,3 +262,4 @@ def analyze_pose_series(frames: list[tuple[float, np.ndarray]]) -> dict[str, Dom
         "positioning_tactics": positioning,
         "biomechanics_injury_prevention": bio,
     }
+    return AnalysisResult(domains=domains, stroke_events=stroke_events)
